@@ -21,6 +21,9 @@ const stackNames = {
   Seaborn: ['Seaborn'],
   Plotly: ['Plotly'],
   GCP: ['GCP Cloud Run', 'GCS'],
+  FastAPI: ['FastAPI'],
+  React: ['React'],
+  Vite: ['Vite'],
 }
 
 // Verified outside a project stack.
@@ -33,6 +36,10 @@ const extra = {
   'Hypothesis testing': [project('lol-snowball')],
   'Permutation testing': [project('lol-snowball')],
   EDA: [project('surfcast')],
+  // Named in each project's own kind or write-up.
+  'Survival analysis': [project('tubescope')],
+  Classification: [project('surfcast'), project('lol-snowball'), project('tubescope')],
+  'Random forests': [project('surfcast'), project('lol-snowball'), project('tubescope')],
 }
 
 export function usedIn(name) {
@@ -74,6 +81,10 @@ export const groups = [
     items: [
       { name: 'Tableau', mono: 'Tb' },
       { name: 'Excel', mono: 'Xl' },
+      { name: 'Qualtrics', mono: 'Qt' },
+      { name: 'FastAPI', icon: 'fastapi' },
+      { name: 'React', icon: 'react' },
+      { name: 'Vite', icon: 'vite' },
       { name: 'Git', icon: 'git' },
       { name: 'Jupyter', icon: 'jupyter' },
       { name: 'VS Code', mono: 'VS' },
@@ -84,5 +95,17 @@ export const groups = [
 export const analytics = {
   id: 'analytics',
   title: 'Analytics',
-  items: ['Statistical analysis', 'Hypothesis testing', 'A/B testing', 'Permutation testing', 'Behavioral analysis', 'EDA', 'Data visualization'],
+  items: [
+    'Statistical analysis',
+    'Hypothesis testing',
+    'A/B testing',
+    'Permutation testing',
+    'Behavioral analysis',
+    'EDA',
+    'Data visualization',
+    'Classification',
+    'Regression',
+    'Random forests',
+    'Survival analysis',
+  ],
 }

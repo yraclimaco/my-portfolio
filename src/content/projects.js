@@ -6,6 +6,68 @@
 
 export const projects = [
   {
+    slug: 'project-odyssey',
+    thumb: { src: '/work/odyssey/thumb.webp', width: 960, height: 540 },
+    number: '06',
+    featured: true,
+    tile: { label: 'Odyssey', sub: 'Planning map' },
+    title: 'Project Odyssey',
+    subtitle: 'A pre-mission planning map built on NOAA magnetic data',
+    dates: 'Sept 2026 – Present',
+    context: 'Internship project · Innovating for National Security (i4NS)',
+    kind: 'Geospatial analysis · Interactive prototype',
+    summary:
+      'An interactive map that compares a direct path with an alternative through the planner’s waypoints and shows where NOAA has magnetic map data along each one.',
+    headline: { value: '+6.5 nmi', label: 'Extra distance for the example alternative path, which has NOAA data along its whole length', type: 'finding' },
+    links: [
+      { label: 'Live app', url: 'https://project-odyssey-eight.vercel.app/', kind: 'live' },
+      { label: 'GitHub', url: 'https://github.com/yraclimaco/project-odyssey', kind: 'code' },
+    ],
+    stack: ['TypeScript', 'React', 'Vite', 'Leaflet', 'NOAA EMAG2v3'],
+    question:
+      'Where does NOAA have magnetic map data along each path, and what extra distance would the alternative add?',
+    contribution: {
+      team: true,
+      items: [
+        'Developed an interactive geospatial prototype using public NOAA magnetic data to visualize coverage and communicate analytical limitations.',
+        'Worked with a 5-person interdisciplinary research team to evaluate solution feasibility and turn technical research into actionable insights.',
+        'Shaped requirements from 50 stakeholder interviews about operational pain points.',
+      ],
+    },
+    data: [
+      'NOAA’s EMAG2v3 magnetic anomaly grid in 2 arc-minute cells, bundled for three areas: Bristol Bay (31,500 cells), the Adriatic (56,700), and the Gulf of Mexico (128,250).',
+      'Each cell carries NOAA’s own value, source code, and error estimate. Two optional layers come live from NOAA: its magnetic anomaly image and its general submarine cable areas.',
+    ],
+    approach: [
+      { title: 'Trace both paths', text: 'Each leg is traced in steps of at most 100 m and cut at every cell edge, so every grid cell a path crosses is checked.' },
+      { title: 'Classify each cell', text: 'A cell is data present, incomplete or ambiguous, no value, or not checked. The size of the anomaly is never used.' },
+      { title: 'Compare the paths', text: 'Distance, extra distance, and length by data status sit side by side, and recalculate as soon as a pin moves.' },
+      { title: 'Check it', text: '93 offline checks, plus live checks against NOAA’s services. A one-page planning review can be saved.' },
+    ],
+    findings: {
+      finding: [
+        { stat: '66.8 vs 73.2 nmi', text: 'In the default Bristol Bay example, the direct path is 66.8 nautical miles and the alternative is 73.2, which is 6.5 more.' },
+        { stat: '19.4 nmi', text: 'Of the direct path crosses cells where NOAA confirms no sea-level value. The alternative has data along its whole length.' },
+      ],
+      model: [],
+    },
+    couldInform: ['How a planner weighs extra distance against better magnetic data coverage.'],
+    limitations: [
+      'It is for planning review, not navigation. It does not navigate a vehicle, estimate position accuracy, or recommend a path.',
+      'Data present does not mean a vehicle can navigate there. Whether the field is useful for navigation is not validated.',
+      'It covers three bundled areas, and no human usability test has been done yet.',
+    ],
+    figures: [
+      {
+        src: '/work/odyssey/app.webp',
+        width: 800,
+        height: 499,
+        alt: 'The Project Odyssey planning map for Bristol Bay, Alaska. A sidebar compares a direct path and an alternative path by distance and data status, and the map shows both routes between a start and a destination.',
+        caption: 'The live app showing its default example. The example route is illustrative, not an approved mission route.',
+      },
+    ],
+  },
+  {
     slug: 'nba-shot-model',
     thumb: { src: '/work/nba/thumb.webp', width: 960, height: 540 },
     number: '05',
@@ -244,66 +306,75 @@ export const projects = [
   },
   {
     slug: 'tubescope',
-    // Gallery card image (title card); the project's own screenshots and charts stay in the detail view.
     thumb: { src: '/work/tubescope/thumb.webp', width: 960, height: 540 },
     number: '03',
     featured: true,
     tile: { label: 'TubeScope', sub: 'Trend prediction' },
     title: 'TubeScope',
     subtitle: 'Predicting which trending YouTube videos keep trending',
-    dates: 'Oct – Dec 2025',
+    dates: 'Oct 2025 – Nov 2026',
     context: 'Team project · DS3 Showcase, 3rd of 10',
-    kind: 'Survival analysis · Classification · Live app',
+    kind: 'SQL analytics · Survival analysis · Classification · Live site',
     summary:
-      'Most trending videos fall off the list within a day. TubeScope measures that cliff with survival analysis and flags the videos most likely to keep trending.',
+      'Most trending videos fall off the chart within a day. TubeScope measures that cliff and flags the videos most likely to stay. Version 2.0 rebuilds it as a SQL-first analytics platform with a daily data pipeline and a Next.js site.',
     headline: { value: '83%', label: 'Of trending videos drop off within 24 hours', type: 'finding' },
     links: [
-      { label: 'Live app', url: 'https://tubescopeds3.streamlit.app/', kind: 'live' },
-      { label: 'GitHub', url: 'https://github.com/VedVar43789/TubeScope', kind: 'code' },
+      { label: 'Live site', url: 'https://tube-scope-six.vercel.app/', kind: 'live' },
+      { label: 'GitHub', url: 'https://github.com/yraclimaco/TubeScope', kind: 'code' },
+      { label: 'Original DS3 app', url: 'https://tubescopeds3.streamlit.app/', kind: 'live' },
     ],
-    stack: ['Python', 'Pandas', 'lifelines', 'Scikit-learn', 'YouTube Data API', 'Streamlit'],
+    stack: ['Python', 'SQL', 'PostgreSQL', 'Scikit-learn', 'lifelines', 'YouTube Data API', 'Next.js', 'GitHub Actions'],
     question:
       'If most videos trend for only one day, can channel and video metadata flag the ones that will keep trending, early enough to matter?',
     contribution: {
       team: true,
       items: [
-        'Integrated the YouTube Data API to analyze metadata and audience behavior, identifying the 83% drop-off with Kaplan-Meier survival analysis.',
-        'Built and evaluated a Random Forest classifier for identifying videos that keep trending.',
-        'Engineered features and an automated data pipeline powering the live dashboard.',
+        'Rebuilt the DS3 project as TubeScope 2.0: a PostgreSQL warehouse with an analytics layer of SQL views, a daily YouTube API pipeline on GitHub Actions, and a Next.js site with dashboards, a model page, a what-if simulator, and a SQL lab.',
+        'Retrained and re-evaluated both models on chart days they never saw, and fixed issues carried over from the original (a category feature ignored in live predictions, and labels for videos whose next day was never observed).',
+        'In the original team project, identified the 83% drop-off with Kaplan-Meier survival analysis and built the first Random Forest classifier.',
       ],
     },
     data: [
-      'Training: a Kaggle dataset of 10,000 historical trending videos.',
-      'Live: daily YouTube Data API v3 pulls of the top 50 U.S. trending videos, with channel metrics.',
-      'Features: channel size (subscribers, views, video count), video metadata (duration, tags, title and description length, category), and upload timing.',
+      'US chart history from the Kaggle YouTube Trending Videos (Global) export: the top 200 videos a day, from Sept 29 to Nov 19, 2025.',
+      'Daily pulls of the US top 200 most-popular chart and its channels from the YouTube Data API v3, loaded into a hosted Postgres warehouse by a scheduled job.',
+      'Features: channel size, video length and metadata, and publish time, plus first-day views and engagement for the day-one model.',
     ],
     approach: [
       { title: 'Try regression first', text: 'An initial model predicting views scored R² = 0.95, which turned out to be data leakage. Once fixed, R² went negative: views were too noisy to predict directly.' },
-      { title: 'Measure the lifecycle', text: 'Kaplan-Meier survival analysis showed how quickly videos leave the trending list.' },
-      { title: 'Reframe the problem', text: 'Turned it into binary classification: will a video trend for more than one day? Class-weighted Random Forest on a stratified 80/20 split.' },
-      { title: 'Optimize for recall', text: 'Prioritized catching multi-day videos early, accepting lower precision as the trade-off.' },
+      { title: 'Measure the lifecycle', text: 'Kaplan-Meier survival analysis showed how quickly videos leave the trending list, and reframed the problem: will a video still be there tomorrow?' },
+      { title: 'Build the warehouse', text: 'A SQL-first schema and analytics views turn chart snapshots into video lifecycles, flagging runs cut off by the edges of the data.' },
+      { title: 'Evaluate honestly', text: 'Two calibrated gradient boosting models, one using only what a creator knows before publishing and one adding the first day. Both were chosen with channel-grouped cross-validation and scored on the last nine chart days.' },
+      { title: 'Publish the site', text: 'A Next.js analytics site where every chart can show the SQL query behind it.' },
     ],
     findings: {
       finding: [
         { stat: '83%', text: 'Of trending videos drop off the list within 24 hours (Kaplan-Meier estimate).' },
-        { stat: 'Duration', text: 'The strongest predictor in the model, followed by channel views, subscribers, and video count.' },
+        { stat: 'First-day views', text: 'The strongest signal in the day-one model, followed by how quickly a video charted after publishing. Before publishing, video length and channel size carry most of the signal.' },
       ],
       model: [
-        { stat: '68.3%', text: 'Recall on the test set: 192 of 281 videos that kept trending were flagged.' },
-        { stat: '2.9×', text: 'Precision of 49.5% against a 17% base rate. About half of flagged videos kept trending, versus roughly one in six by chance.' },
+        { stat: '0.83', text: 'ROC AUC for the pre-publish model on the last nine chart days, which no model saw while being built (95% interval 0.79 to 0.86). Adding the first day of views lifts it to 0.90.' },
+        { stat: '68%', text: 'Recall at the pre-publish model’s threshold, with 46% precision. That is close to the original DS3 model, which had 68% recall and 49% precision.' },
       ],
-      impact: 'Placed 3rd of 10 teams at the DS3 Showcase. No usage or outcome data has been collected.',
+      impact: 'Placed 3rd of 10 teams at the DS3 Showcase with the original project. The 2.0 site is live; no usage data has been collected.',
     },
     couldInform: [
       'Which trending videos an editorial or creator-tools team might monitor or promote.',
       'How a platform thinks about the “24-hour cliff” when designing trending surfaces.',
     ],
     limitations: [
-      'The model trains on a static Kaggle snapshot but scores daily live pulls, so drift over time is likely.',
+      'Scores come from nine held-out chart days (1,489 videos), a short window.',
       'With precision near 50%, about half of flagged videos do not keep trending.',
       'Features describe channels and metadata, not the content itself; feature importance shows association, not cause.',
+      'The prediction service runs on a free tier, so the simulator can take a moment to wake up.',
     ],
     figures: [
+      {
+        src: '/work/tubescope/site-model.webp',
+        width: 800,
+        height: 499,
+        alt: 'The TubeScope 2.0 model page, showing the question “Will it still be on the chart tomorrow?”, summary numbers for the pre-publish model, a comparison against baselines, and a calibration chart.',
+        caption: 'The model page of the 2.0 site, with held-out results and a calibration check.',
+      },
       {
         src: '/work/tubescope/km-survival.webp',
         width: 846,
@@ -316,14 +387,14 @@ export const projects = [
         width: 989,
         height: 590,
         alt: 'Bar chart of the top 15 features. Duration is the largest at about 0.23, followed by channel view count, subscriber count, and video count near 0.12 each.',
-        caption: 'Video duration and channel size dominate the model’s feature importances.',
+        caption: 'Feature importances from the original DS3 model: video duration and channel size dominate.',
       },
       {
         src: '/work/tubescope/confusion-matrix.webp',
         width: 722,
         height: 590,
         alt: 'Confusion matrix: 1,166 standard videos correctly predicted, 196 standard videos flagged as viral, 89 viral videos missed, and 192 viral videos correctly flagged.',
-        caption: 'Test-set confusion matrix behind the recall and precision figures.',
+        caption: 'Test-set confusion matrix of the original DS3 model.',
       },
     ],
   },

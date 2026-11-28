@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { siGit, siGithub, siGooglecloud, siJupyter, siNumpy, siPandas, siPlotly, siPostgresql, siPython, siScikitlearn } from 'simple-icons'
+import { siFastapi, siGit, siGithub, siGooglecloud, siJupyter, siNumpy, siPandas, siPlotly, siPostgresql, siPython, siReact, siScikitlearn, siVite } from 'simple-icons'
 import { Glyph } from '../components/ui'
 import { analytics, featured, groups, usedIn } from '../content/skills'
 import { profile } from '../content/profile'
@@ -17,6 +17,9 @@ const brand = {
   googlecloud: siGooglecloud,
   git: siGit,
   jupyter: siJupyter,
+  fastapi: siFastapi,
+  react: siReact,
+  vite: siVite,
 }
 
 // One visual slot for every skill: a brand mark, the neutral SQL symbol, or a monogram.

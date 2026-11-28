@@ -82,12 +82,13 @@ export default function Experience() {
         </div>
         <ol className="roles">
           {experience.map((job) => (
-            <li className={`role${job.current ? ' is-current' : ''}`} key={job.id} id={job.id}>
+            <li className={`role${job.current || job.incoming ? ' is-current' : ''}`} key={job.id} id={job.id}>
               <span className="role__dot" aria-hidden="true" />
               <div className="role__body">
                 <p className="role__when">
-                  <span>{job.dates}</span>
+                  {job.dates && <span>{job.dates}</span>}
                   {job.current && <span className="tag">Current</span>}
+                  {job.incoming && <span className="tag">Incoming</span>}
                 </p>
                 <h2 className="role__title">{job.role}</h2>
                 <p className="role__org">

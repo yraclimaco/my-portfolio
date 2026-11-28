@@ -53,7 +53,7 @@ function Gallery({ notFound }) {
         <h1 id="panel-title" className="section__title" tabIndex={-1}>
           Projects
         </h1>
-        <p className="section__lead">Five projects in NBA shot modeling, surf forecasting, esports, YouTube trends, and grappling. Choose one for the full story.</p>
+        <p className="section__lead">Six projects in magnetic data planning, NBA shot modeling, surf forecasting, esports, YouTube trends, and grappling. Choose one for the full story.</p>
         {notFound && <p className="section__notice">I couldn’t find that project, so here are all of them instead.</p>}
       </header>
       <ul className="pgrid" aria-label="Projects">

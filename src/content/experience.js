@@ -1,18 +1,35 @@
-// Roles and bullets mirror the current résumé (Yra_Climaco_Resume.pdf).
+// Roles and bullets mirror the current résumé (Yra_Climaco_Main_Resume_2027.pdf), plus the Product
+// Management Club role, which the résumé does not list yet. `dates` may be left empty; `incoming: true` shows an Incoming tag.
 export const experience = [
+  {
+    id: 'pmc',
+    role: 'Business Analyst',
+    org: 'Product Management Club, UC San Diego',
+    place: 'San Diego, CA',
+    dates: '',
+    incoming: true,
+    current: false,
+    summary: 'Joining the EmpowerMed Clinic team for a patient intake and automation initiative.',
+    bullets: [
+      'Selected as a Business Analyst for UC San Diego’s Product Management Club, and will join the EmpowerMed Clinic team.',
+      'Will support client discovery, workflow analysis, product strategy, and data-informed recommendations for a patient intake and automation initiative.',
+    ],
+    skills: ['Client discovery', 'Workflow analysis', 'Product strategy'],
+  },
   {
     id: 'i4ns',
     role: 'National Security Innovation Intern',
     org: 'Innovating for National Security (i4NS)',
     place: 'San Diego, CA',
-    dates: 'Sept 2026 – Dec 2026',
+    dates: 'Sept 2026 – Present',
     current: true,
-    summary: 'Discovery work on an ambiguous technical problem, alongside problem sponsors and subject matter experts.',
+    summary: 'Discovery and prototyping for a national security problem, with a 5-person interdisciplinary team.',
     bullets: [
-      'Conducting recurring interviews with problem sponsors and subject matter experts to uncover user needs, test assumptions, and refine an ambiguous technical problem.',
-      'Collaborating with a 5-person team to translate stakeholder feedback and technical research into clearer analytical requirements, constraints, and solution priorities.',
+      'Conducted 50 stakeholder interviews to identify operational pain points, gather requirements, and inform solution development.',
+      'Collaborate with a 5-person interdisciplinary research team to evaluate solution feasibility and translate technical research into actionable insights.',
+      'Developed an interactive geospatial prototype using public NOAA magnetic data to visualize coverage and communicate analytical limitations.',
     ],
-    skills: ['User research', 'Stakeholder interviews', 'Problem scoping'],
+    skills: ['Stakeholder interviews', 'Requirements gathering', 'Geospatial prototyping'],
   },
   {
     id: 'ds3',
@@ -21,12 +38,13 @@ export const experience = [
     place: 'San Diego, CA',
     dates: 'Aug 2026 – Present',
     current: true,
-    summary: 'Guiding student teams through end-to-end data projects.',
+    summary: 'Mentoring student project teams and leading ParkSmart, a campus parking decision platform.',
     bullets: [
-      'Supporting student project teams with problem scoping, data analysis, project planning, and technical decision-making across end-to-end data projects.',
-      'Providing feedback on analytical methodology, data cleaning, exploratory analysis, model evaluation, and communication of results.',
+      'Mentor student project teams within a 600+ member organization, guiding technical development, analytical methodology, and product design.',
+      'Lead ParkSmart, a campus parking decision platform integrating university occupancy data, predictive analytics, and interactive maps.',
+      'Provide technical reviews across data preparation, model evaluation, visualization, API integration, and cloud deployment.',
     ],
-    skills: ['Mentorship', 'Methodology review', 'Communication'],
+    skills: ['Mentorship', 'Technical reviews', 'Product design'],
   },
   {
     id: 'cce',
@@ -37,9 +55,9 @@ export const experience = [
     current: false,
     summary: 'Built the data foundation for commercial solar outreach across San Diego County.',
     bullets: [
-      'Built a PostgreSQL database identifying 900+ commercial solar prospects across San Diego County by integrating and analyzing multiple inconsistent datasets.',
-      'Engineered a SQL ETL pipeline using CTEs, JOINs, CASE WHEN, and UNION ALL to clean, standardize, and validate source data for prospect analysis.',
-      'Applied LEFT JOIN logic to identify missing organizations, investigate gaps in existing prospect lists, and surface additional outreach opportunities.',
+      'Consolidated public San Diego government datasets into a PostgreSQL database identifying 900+ commercial solar prospects for targeted outreach.',
+      'Engineered a SQL ETL pipeline using CTEs, JOINs, CASE WHEN, and UNION ALL to clean and standardize fragmented public records.',
+      'Identified data coverage gaps using LEFT JOIN logic, uncovering additional prospects and supporting data-driven outreach strategies.',
     ],
     skills: ['PostgreSQL', 'SQL ETL', 'Data validation'],
   },

@@ -34,6 +34,13 @@ export const involvement = [
     link: { label: 'Mentoring in Experience', to: '/experience#ds3' },
   },
   {
+    id: 'pmc',
+    title: 'Product Management Club',
+    meta: 'Incoming Business Analyst, EmpowerMed Clinic team',
+    text: 'I was selected as a Business Analyst for UC San Diego’s Product Management Club. On the EmpowerMed Clinic team, I will support client discovery, workflow analysis, and product strategy for a patient intake and automation initiative.',
+    link: { label: 'Role in Experience', to: '/experience#pmc' },
+  },
+  {
     id: 'bjj',
     title: 'UCSD BJJ Club',
     text: 'I train Brazilian Jiu-Jitsu with the club, part of the campus grappling community.',
