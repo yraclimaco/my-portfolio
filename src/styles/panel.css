@@ -15,26 +15,6 @@
   cursor: pointer;
 }
 
-.overlay.is-enter .overlay__scrim {
-  animation: scrim-in 380ms var(--ease) both;
-}
-
-.overlay.is-leave .overlay__scrim {
-  animation: scrim-out 300ms var(--ease-in-out) both;
-}
-
-@keyframes scrim-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes scrim-out {
-  to {
-    opacity: 0;
-  }
-}
-
 .panel {
   position: absolute;
   display: flex;
@@ -43,7 +23,6 @@
   overflow: clip;
   background-color: var(--paper);
   background-image: var(--paper-grain);
-  transform-origin: var(--ox, 50%) var(--oy, 50%);
 }
 
 /* Large screens: ~90% of the viewport, the board peeking around the edges. */
@@ -58,30 +37,48 @@
   inset: 0;
 }
 
-/* Grows out of the chosen tile as the robber settles (starts ~100ms after the drop). */
-.panel--enter {
-  animation: surface-in var(--t-section) var(--ease) 90ms both;
+/* The ground of the tile just entered, laid over the page and cleared away (see Panel.jsx). */
+.panel__wash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: radial-gradient(120% 110% at 42% 36%, var(--ground-lit), var(--ground));
+  opacity: 0;
+  pointer-events: none;
 }
 
-.panel--leave {
-  animation: surface-out 300ms var(--ease-in-out) both;
+.on-wheat {
+  --ground-lit: #ffd968;
+  --ground: #f0b32f;
 }
 
-@keyframes surface-in {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  40% {
-    opacity: 1;
-  }
+.on-hills {
+  --ground-lit: #f3a07f;
+  --ground: #dc7350;
 }
 
-@keyframes surface-out {
-  to {
-    opacity: 0;
-    transform: scale(0.96);
-  }
+.on-pasture {
+  --ground-lit: #d3ee84;
+  --ground: #a9d65e;
+}
+
+.on-forest {
+  --ground-lit: #8bcb6c;
+  --ground: #57a24c;
+}
+
+.on-mountains {
+  --ground-lit: #cbd6e3;
+  --ground: #9fafc2;
+}
+
+.on-desert {
+  --ground-lit: #fdf0cb;
+  --ground: #f1d796;
+}
+
+:root[data-theme='dark'] .panel__wash {
+  filter: brightness(0.5) saturate(0.85);
 }
 
 /* ---------- Bar: back, sections, résumé ---------- */
@@ -288,17 +285,26 @@
 .panel__content {
   max-width: 1180px;
   margin-inline: auto;
-  animation: content-in 280ms var(--ease) both;
+  animation: content-in 260ms var(--ease) both;
 }
 
-.panel--enter .panel__content {
+/* Moving along the bar: the next page comes in from the side it sits on. */
+.panel__content[data-turn='on'] {
+  --from: 18px;
+}
+
+.panel__content[data-turn='back'] {
+  --from: -18px;
+}
+
+.panel__content:not([data-turn]) {
   animation: none;
 }
 
 @keyframes content-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateX(var(--from, 0));
   }
 }
 

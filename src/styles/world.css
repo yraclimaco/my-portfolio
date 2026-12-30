@@ -100,9 +100,18 @@
 }
 
 .dest3d[data-hot] .dest__plaque {
-  transform: translate(-50%, calc(-50% - 4px));
+  transform: translate(-50%, calc(-50% - 4px)) scale(1.05);
   background: var(--paper-hi);
   box-shadow: var(--press), var(--shadow-lift);
+}
+
+/* While one is in hand, the other names step back a little. */
+.dests3d .dest__plaque {
+  transition-property: transform, box-shadow, background-color, opacity;
+}
+
+.dests3d:has([data-hot]) .dest3d:not([data-hot]) .dest__plaque {
+  opacity: 0.82;
 }
 
 .dest3d[data-target] .dest__plaque {

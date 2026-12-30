@@ -109,8 +109,7 @@ function paintSea(ctx, w, h, s) {
 }
 
 // The board as seen from above, centred at (cx, cy) with hex size s (px).
-// `withLand` false leaves the land out (the 3D tiles sit there instead).
-export function drawBoard(ctx, w, h, cx, cy, s, { withLand = true, background = '#a3d7d4' } = {}) {
+export function drawBoard(ctx, w, h, cx, cy, s, { background = '#a3d7d4' } = {}) {
   ctx.fillStyle = background
   ctx.fillRect(0, 0, w, h)
   const land = new Path2D(roundedHexPath(s * 0.93, s * 0.15))
@@ -158,7 +157,6 @@ export function drawBoard(ctx, w, h, cx, cy, s, { withLand = true, background = 
   ctx.drawImage(rim, 0, 0)
   ctx.restore()
 
-  if (!withLand) return
   for (const t of tiles) {
     const [x, y] = pos(t.q, t.r)
     hexAt(ctx, land, x, y, radial(ctx, x, y, s * 0.93, fills[t.terrain]))
@@ -177,6 +175,64 @@ export function drawTileTop(terrain, motif = 'full', size = 256) {
   ctx.fillRect(0, 0, size, size)
   // Motifs are drawn for the board's hex size, which is the tile radius / 0.93.
   if (motif !== 'none') drawGlyph(ctx, terrain, r, r, r / 0.93, motif === 'quiet' ? DEST_GLYPH_OPACITY : undefined)
+  return c
+}
+
+// The homepage board's ground: richer versions of the board's colours, brushed by hand.
+export const GROUND = {
+  wheat: { fill: ['#ffd968', '#f0b32f'], side: '#cf922c', light: '#ffeaa0', dark: '#d9962a' },
+  hills: { fill: ['#f3a07f', '#dc7350'], side: '#b9573c', light: '#ffc4a6', dark: '#bd5638' },
+  pasture: { fill: ['#d3ee84', '#a9d65e'], side: '#82ae48', light: '#ebfab0', dark: '#84b944' },
+  forest: { fill: ['#8bcb6c', '#57a24c'], side: '#437f40', light: '#b2e08d', dark: '#3f8640' },
+  mountains: { fill: ['#cbd6e3', '#9fafc2'], side: '#7e8ea3', light: '#eaf1f8', dark: '#8294aa' },
+  desert: { fill: ['#fdf0cb', '#f1d796'], side: '#d7b673', light: '#fffaea', dark: '#dcb970' },
+}
+
+export function drawGround(terrain, size = 512) {
+  const c = makeCanvas(size, size)
+  const ctx = c.getContext('2d')
+  const g = GROUND[terrain]
+  const mid = size / 2
+  const seed = terrain.length * 37 + terrain.charCodeAt(0)
+  const at = (i, k) => hash(seed + i * 7, k * 13 + i)
+  ctx.fillStyle = radial(ctx, mid, mid, mid, g.fill)
+  ctx.fillRect(0, 0, size, size)
+  // Broad, soft patches of sun and shade.
+  for (let i = 0; i < 16; i++) {
+    const r = size * (0.1 + at(i, 3) * 0.14)
+    const x = at(i, 1) * size
+    const y = at(i, 2) * size
+    const spot = ctx.createRadialGradient(x, y, 0, x, y, r)
+    const col = i % 2 ? g.light : g.dark
+    spot.addColorStop(0, `${col}2e`)
+    spot.addColorStop(1, `${col}00`)
+    ctx.fillStyle = spot
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  // Fine marks: blades on grass, wind lines on sand, specks on clay and rock.
+  ctx.lineCap = 'round'
+  const long = { desert: 0.05, wheat: 0.022 }[terrain] ?? 0.012
+  const upright = terrain === 'forest' || terrain === 'pasture'
+  for (let i = 0; i < 520; i++) {
+    const x = at(i, 5) * size
+    const y = at(i, 6) * size
+    const len = size * long * (0.5 + at(i, 7))
+    ctx.strokeStyle = i % 2 ? g.light : g.dark
+    ctx.globalAlpha = 0.12 + at(i, 8) * 0.16
+    ctx.lineWidth = size * (upright ? 0.0032 : 0.0042)
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    if (upright) ctx.lineTo(x + (at(i, 9) - 0.5) * len, y - len)
+    else ctx.quadraticCurveTo(x + len / 2, y - len * 0.22, x + len, y)
+    ctx.stroke()
+  }
+  ctx.globalAlpha = 1
+  // The surface turns gently away towards its edges.
+  const edge = ctx.createRadialGradient(mid, mid, mid * 0.62, mid, mid, mid)
+  edge.addColorStop(0, `${g.dark}00`)
+  edge.addColorStop(1, `${g.dark}66`)
+  ctx.fillStyle = edge
+  ctx.fillRect(0, 0, size, size)
   return c
 }
 

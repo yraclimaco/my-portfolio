@@ -4,12 +4,14 @@ import { SkipIntro } from './BoxFallback'
 import { Glyph } from './ui'
 import { HOME, destinations, destinationFor } from '../content/board'
 import { profile } from '../content/profile'
+import { preloadSection } from '../lib/preload'
 import { getTheme, useTheme } from '../lib/theme'
+import { voyage } from '../lib/voyage'
 
 // The 3D world: the intro box and the board it opens onto are one scene. The intro's words and
 // controls are HTML laid over it and work before the scene has loaded. Labels are crisp HTML
 // anchored to the 3D destinations, so they stay readable and keyboard focusable.
-export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpen, focusDest, reduced, onDrop, onFail }) {
+export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpen, focusDest, reduced, visiting, dive, wide, onDrop, onFail }) {
   const navigate = useNavigate()
   // intro: the closed box. opening / closing: the journey in either direction. board: playing.
   const [phase, setPhase] = useState(intro ? 'intro' : 'board')
@@ -106,7 +108,7 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
   }
 
   useLayoutEffect(() => {
-    live.current = { open, onDrop, navigate, panelOpen, robber }
+    live.current = { open, onDrop, navigate, panelOpen, robber, visiting }
   })
 
   // Create the scene once. It keeps running behind the content and is never rebuilt.
@@ -118,6 +120,7 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
       cancelled = true
       api?.dispose()
       apiRef.current = api = null
+      voyage.ready = false
       onFail()
     }
     const slow = setTimeout(() => !api && fail(), 8000)
@@ -129,6 +132,7 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
           reduced,
           opened: doneRef.current,
           robberAt: live.current.robber.at,
+          visiting: live.current.visiting,
           night: getTheme() === 'dark',
           getLabel: (id) => labels.current[id] ?? null,
           getReserve: () => {
@@ -140,6 +144,7 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
           onContextLost: fail,
           onBoxClick: () => live.current.open(),
           onTileClick: (id) => live.current.navigate(destinationFor(id).to),
+          onHot: preloadSection,
           onDrop: (id) => live.current.onDrop(id),
         }),
       )
@@ -149,7 +154,12 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
         // Catch up with anything that happened while it loaded.
         if (phaseRef.current === 'board' && a.phase !== 'board') a.toBoard()
         a.setRobber(live.current.robber.at, false)
+        a.visit(live.current.visiting, { animate: false })
         a.setPaused(live.current.panelOpen)
+        voyage.ready = true
+        // The Experience island is the one page with a scene of its own: have it to hand.
+        const idle = window.requestIdleCallback ?? ((f) => setTimeout(f, 1500))
+        idle(() => preloadSection('experience'), { timeout: 4000 })
         a.setNight(getTheme() === 'dark', { animate: false })
         if (import.meta.env.DEV) window.__world = a
       })
@@ -159,6 +169,7 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
       clearTimeout(slow)
       api?.dispose()
       apiRef.current = null
+      voyage.ready = false
     }
     // Created once; reduced motion is read at creation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -174,6 +185,16 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
   useEffect(() => {
     apiRef.current?.setNight(theme === 'dark')
   }, [theme])
+
+  // Opening a page takes the camera into its tile; closing it brings the camera back out. Between
+  // pages it glides across to the next tile, unless the page covers the whole screen.
+  const wasVisiting = useRef(visiting)
+  useEffect(() => {
+    const between = wasVisiting.current && visiting
+    wasVisiting.current = visiting
+    apiRef.current?.visit(visiting, { animate: between ? wide : visiting ? dive : true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visiting])
 
   // Nothing needs to move while content covers the board.
   useEffect(() => {
@@ -222,6 +243,12 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
                 data-dest={d.id}
                 ref={(el) => (labels.current[d.id] = el)}
                 className={`dest3d${panelOpen && focusDest === d.id ? ' is-active' : ''}`}
+                onFocus={(e) => {
+                  if (!e.currentTarget.matches(':focus-visible')) return
+                  preloadSection(d.id)
+                  apiRef.current?.point(d.id)
+                }}
+                onBlur={() => apiRef.current?.point(null)}
                 aria-current={panelOpen && focusDest === d.id ? 'page' : undefined}
               >
                 <span className="dest__plaque">

@@ -11,7 +11,9 @@ import { HOME, destinationFor, destinations, sectionFor } from './content/board'
 import { BOX_OPENED_KEY, PIECE_KEY, session } from './lib/session'
 import { WIDE_QUERY } from './lib/layout'
 import { useReducedMotion } from './lib/motion'
+import { preloadSection } from './lib/preload'
 import { usePageMeta } from './lib/usePageMeta'
+import { voyage } from './lib/voyage'
 import { webglAvailable } from './lib/webgl'
 import { HomeContext } from './lib/home'
 
@@ -77,10 +79,19 @@ export default function App() {
     if (section) {
       if (!boxOpened) setBoxOpened(true)
       if (!panel || panel.phase === 'leave') {
-        setPanel({ section, location, phase: reduced ? 'shown' : 'enter' })
+        // From the board, the camera travels into the chosen tile and the page opens out of it.
+        // From the box, or where the camera cannot move, the page simply opens.
+        const dive = !reduced && engine === '3d' && boxOpened && voyage.ready && Boolean(destinationFor(section))
+        const { reveal, surface } = voyage.pace
+        voyage.begin(dive ? reveal : 0, reduced ? 0 : surface)
+        preloadSection(section)
+        setPanel({ section, location, phase: reduced ? 'shown' : 'enter', dive })
         setFocusWant({ to: 'panel', key: location.key })
       } else if (panel.section !== section) {
-        setPanel({ section, location, phase: 'shown' })
+        // Page to page: the surface stays, and the new content slides in from the side it lives on.
+        voyage.begin(0, reduced ? 0 : 0.26)
+        const order = (id) => destinations.findIndex((d) => d.id === id)
+        setPanel({ section, location, phase: panel.phase, turn: order(section) < order(panel.section) ? 'back' : 'on' })
         setFocusWant({ to: 'panel', key: location.key })
       } else {
         setPanel({ ...panel, location })
@@ -176,6 +187,9 @@ export default function App() {
                 panelOpen={panelOpen}
                 focusDest={focusDest}
                 reduced={reduced}
+                visiting={panelOpen ? focusDest : null}
+                dive={Boolean(panel?.dive)}
+                wide={wide}
                 onDrop={onDrop}
                 onFail={onWorldFail}
               />
@@ -184,7 +198,7 @@ export default function App() {
             )}
           </div>
           {panel && (
-            <Panel phase={panel.phase} section={panel.section} wide={wide} onExited={onPanelExited}>
+            <Panel phase={panel.phase} dive={panel.dive} turn={panel.turn} section={panel.section} wide={wide} onExited={onPanelExited}>
               {panelElement}
             </Panel>
           )}

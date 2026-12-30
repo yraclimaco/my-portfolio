@@ -1,0 +1,732 @@
+/* ---------- The Road So Far: the Experience page ---------- */
+
+.section--road {
+  max-width: none;
+}
+
+.road-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-bottom: 1.1rem;
+}
+
+.view-toggle {
+  display: inline-flex;
+  padding: 4px;
+  background: var(--oat);
+  border-radius: 999px;
+}
+
+.view-toggle button {
+  min-height: 42px;
+  padding: 0 1.1rem 0.05rem;
+  font: inherit;
+  font-weight: 650;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color var(--t-hover) var(--ease), color var(--t-hover) var(--ease);
+}
+
+.view-toggle button:hover {
+  color: var(--ink);
+}
+
+.view-toggle button[aria-pressed='true'] {
+  color: var(--on-accent);
+  background: var(--accent-bg);
+  box-shadow: var(--press);
+}
+
+.road-timeline {
+  max-width: 64rem;
+  margin-top: 1.75rem;
+}
+
+/* ---------- Stage */
+
+.road__stage {
+  position: relative;
+  height: min(clamp(400px, calc(100dvh - 385px), 660px), 62cqw);
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+  background: linear-gradient(160deg, #b1e0dc, #8ccfce);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+:root[data-theme='dark'] .road__stage {
+  background: linear-gradient(160deg, #1d4a56, #143945);
+}
+
+/* A soft inner edge, like a picture set into the page. */
+.road__stage::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  content: '';
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(59 49 41 / 0.08), inset 0 2px 14px rgb(24 60 64 / 0.16);
+}
+
+.road__scene {
+  position: absolute;
+  inset: 0;
+}
+
+.road__stage--3d .road__scene {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.road__stage.is-ready .road__scene {
+  opacity: 1;
+}
+
+.road__scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+}
+
+.flat-island {
+  width: 100%;
+  height: 100%;
+}
+
+.road__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  color: #2c5357;
+}
+
+:root[data-theme='dark'] .road__loading {
+  color: #bfe0e0;
+}
+
+/* ---------- Labels */
+
+.stops {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity 260ms ease, visibility 260ms;
+}
+
+.stop[data-off] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.stop:focus-visible {
+  z-index: 3;
+  outline: none;
+}
+
+.stop:hover,
+.stop[data-hot] {
+  z-index: 3;
+}
+
+.stop__plaque {
+  position: absolute;
+  bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: max-content;
+  max-width: 184px;
+  padding: 0.3rem 0.65rem 0.38rem 0.5rem;
+  background: rgb(var(--paper-rgb) / 0.94);
+  border-radius: 11px;
+  box-shadow: var(--press), 0 5px 14px -6px rgb(20 40 44 / 0.5);
+  transform: translateX(-50%);
+  transition: transform var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease), box-shadow var(--t-hover) var(--ease);
+}
+
+/* The little post the sign stands on. */
+.stop__plaque::after {
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 6px;
+  content: '';
+  background: rgb(var(--paper-rgb) / 0.94);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+.stop__logo {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.stop__text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.stop__name {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.stop__role {
+  font-size: 0.74rem;
+  font-weight: 550;
+  color: var(--muted);
+}
+
+.stop__status {
+  margin-top: 1px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--terracotta-ink);
+}
+
+.stop--incoming .stop__plaque,
+.stop--next .stop__plaque {
+  outline: 1.5px dashed var(--terracotta);
+  outline-offset: -3px;
+}
+
+.stop--next .stop__plaque {
+  outline-color: var(--line-strong);
+}
+
+.stop--major .stop__plaque {
+  box-shadow: inset 0 0 0 1.5px #e9b63c, 0 5px 14px -6px rgb(20 40 44 / 0.5);
+}
+
+.stop:hover .stop__plaque,
+.stop[data-hot] .stop__plaque,
+.stop.is-selected .stop__plaque {
+  background: var(--paper-hi);
+  transform: translateX(-50%) translateY(-4px);
+}
+
+.stop:focus-visible .stop__plaque {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* With a landmark in close-up its story is in the panel, so the signs step back. */
+.has-detail .stop:not(:hover, :focus-visible) .stop__role,
+.has-detail .stop:not(:hover, :focus-visible) .stop__status {
+  display: none;
+}
+
+.has-detail .stop.is-selected {
+  pointer-events: none;
+  opacity: 0;
+}
+
+/* ---------- Buttons on the stage */
+
+.road__skip,
+.road__full {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 42px;
+  padding: 0 1rem 0.05rem;
+  font: inherit;
+  font-weight: 650;
+  color: var(--ink);
+  background: rgb(var(--paper-rgb) / 0.95);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--press), var(--shadow-soft);
+  cursor: pointer;
+}
+
+.road__skip {
+  right: 14px;
+  bottom: 14px;
+}
+
+.road__full {
+  top: 14px;
+  left: 14px;
+}
+
+.road__skip:hover,
+.road__full:hover {
+  background: var(--paper-hi);
+}
+
+/* A nod to the Catan award card, resting on the open water. */
+.road__longest {
+  position: absolute;
+  bottom: 14px;
+  left: 14px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.45rem 0.9rem 0.52rem 0.7rem;
+  line-height: 1.25;
+  color: var(--ink);
+  background: rgb(var(--paper-rgb) / 0.94);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1.5px #e9b63c, 0 5px 14px -6px rgb(20 40 44 / 0.5);
+  pointer-events: none;
+}
+
+.road__longest svg {
+  flex: none;
+}
+
+.road__longest > span {
+  display: grid;
+}
+
+.road__longest strong {
+  font-size: 0.88rem;
+}
+
+.road__longest span span {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.has-detail .road__longest {
+  display: none;
+}
+
+/* ---------- Detail: a page of the same paper, laid over the island's right-hand side */
+
+.road__detail {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  width: min(392px, 44%);
+  background-color: var(--paper);
+  background-image: var(--paper-grain);
+  border-radius: calc(var(--r-lg) - 8px);
+  box-shadow: var(--shadow-lift);
+  animation: detail-in 420ms var(--ease) both;
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+
+.road__detail-body {
+  flex: 1;
+  padding: 1.3rem 1.35rem 1.2rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: content-in 300ms var(--ease) both;
+}
+
+.road__detail .role__logo {
+  width: calc(var(--logo-size) * 0.78);
+  margin: 0 0 0.6rem 0.9rem;
+}
+
+.road__detail .role__title {
+  font-size: 1.32rem;
+  line-height: 1.2;
+}
+
+.role__title:focus {
+  outline: none;
+}
+
+.road__detail .role__summary {
+  font-size: 1rem;
+}
+
+.road__detail .bullets {
+  margin-top: 0.8rem;
+  font-size: 0.95rem;
+}
+
+.road__detail .chips {
+  margin-top: 0.9rem;
+}
+
+.road__step {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.road__step button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 42px;
+  padding: 0 0.8rem;
+  font: inherit;
+  font-weight: 650;
+  color: var(--sage-ink);
+  background: none;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.road__step button:hover:not(:disabled) {
+  background: var(--oat);
+}
+
+.road__step button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.role__awards {
+  margin-top: 0.7rem;
+}
+
+.role__awards li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  box-shadow: inset 0 0 0 1.5px #e9b63c;
+}
+
+.tag--incoming {
+  background: transparent;
+  outline: 1.5px dashed var(--terracotta);
+  outline-offset: -1.5px;
+}
+
+/* ---------- Time slider */
+
+.road__time {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.1rem;
+  margin-top: 0.9rem;
+}
+
+.road__replay {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 44px;
+  padding: 0 1rem 0.05rem 0.85rem;
+  font: inherit;
+  font-weight: 650;
+  color: var(--sage-ink);
+  background: var(--paper-hi);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--press), 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+
+.road__replay:hover:not(:disabled) {
+  background: var(--oat);
+}
+
+.road__replay:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.road__slider {
+  --thumb: 26px;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.road__slider input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+/* Track: laid road up to here, open road after; planned stretches are dashed by the ticks below. */
+.road__slider input::-webkit-slider-runnable-track {
+  height: 8px;
+  background: linear-gradient(90deg, #b98a60 calc(var(--at) * 100%), var(--line-strong) 0);
+  border-radius: 8px;
+}
+
+.road__slider input::-moz-range-track {
+  height: 8px;
+  background: linear-gradient(90deg, #b98a60 calc(var(--at) * 100%), var(--line-strong) 0);
+  border-radius: 8px;
+}
+
+/* The handle is a little settlement token. */
+.road__slider input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: 28px;
+  margin-top: -11px;
+  background: var(--accent-bg);
+  border: 0;
+  clip-path: polygon(50% 0, 100% 38%, 100% 100%, 0 100%, 0 38%);
+  -webkit-appearance: none;
+}
+
+.road__slider input::-moz-range-thumb {
+  width: var(--thumb);
+  height: 28px;
+  background: var(--accent-bg);
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 38%, 100% 100%, 0 100%, 0 38%);
+}
+
+.road__slider input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
+  border-radius: 12px;
+}
+
+.road__ticks {
+  position: relative;
+  height: 1.5rem;
+  margin: -6px calc(var(--thumb) / 2) 0;
+}
+
+.road__ticks li {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * 100%);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.road__ticks li.is-planned {
+  font-style: italic;
+}
+
+.road__ticks li.is-now {
+  font-weight: 750;
+  color: var(--ink);
+}
+
+/* ---------- Legend and index */
+
+.road__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin-top: 0.7rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.road__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.road__index {
+  display: none;
+}
+
+@container (max-width: 1000px) {
+  .stop__logo {
+    display: none;
+  }
+
+  .stop__plaque {
+    max-width: 136px;
+  }
+
+  .stop__role {
+    font-size: 0.7rem;
+  }
+
+  .road__ticks li {
+    font-size: 0.72rem;
+  }
+}
+
+/* ---------- Narrow surfaces: the journey runs down the screen, details open underneath */
+
+@container (max-width: 760px) {
+  .road__stage {
+    --map-h: clamp(420px, 60dvh, 620px);
+    height: auto;
+    overflow: visible;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .road__stage::after {
+    display: none;
+  }
+
+  .road__scene,
+  .stops {
+    border-radius: var(--r-md);
+  }
+
+  .road__scene {
+    position: relative;
+    inset: auto;
+    height: var(--map-h);
+    overflow: hidden;
+    background: linear-gradient(160deg, #b1e0dc, #8ccfce);
+  }
+
+  :root[data-theme='dark'] .road__stage {
+    background: none;
+  }
+
+  :root[data-theme='dark'] .road__scene {
+    background: linear-gradient(160deg, #1d4a56, #143945);
+  }
+
+  .stops,
+  .road__loading {
+    height: var(--map-h);
+    inset: 0 0 auto;
+  }
+
+  .road__skip {
+    top: 14px;
+    bottom: auto;
+  }
+
+  .road__longest {
+    position: static;
+    width: max-content;
+    max-width: 100%;
+    margin-top: 0.75rem;
+  }
+
+  /* Beside the open details, where it is still in view. */
+  .road__full {
+    top: calc(var(--map-h) - 54px);
+    left: 12px;
+  }
+
+  .stop__plaque {
+    max-width: 132px;
+    padding: 0.22rem 0.5rem 0.3rem;
+  }
+
+  .stop__logo,
+  .stop__role {
+    display: none;
+  }
+
+  .stop__name {
+    font-size: 0.82rem;
+  }
+
+  .road__detail {
+    position: relative;
+    inset: auto;
+    width: auto;
+    margin-top: 0.75rem;
+    box-shadow: var(--shadow-soft), 0 0 0 1px var(--line);
+  }
+
+  .road__time {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .road__slider {
+    width: 100%;
+  }
+
+  .road__replay {
+    order: 2;
+  }
+
+  .road__ticks li:not(.is-now) {
+    visibility: hidden;
+  }
+
+  .road__ticks li.is-now {
+    left: clamp(1.4rem, calc(var(--i) * 100%), calc(100% - 1.6rem));
+  }
+
+  .road__index {
+    display: grid;
+    gap: 0.4rem;
+    margin-top: 1.4rem;
+  }
+
+  .road__index button {
+    display: grid;
+    width: 100%;
+    padding: 0.6rem 0.9rem 0.7rem;
+    font: inherit;
+    line-height: 1.35;
+    color: var(--ink);
+    text-align: left;
+    background: var(--cream);
+    border: 0;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+  }
+
+  .road__index span {
+    font-size: 0.92rem;
+    color: var(--muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road__detail,
+  .road__detail-body {
+    animation: none;
+  }
+}

@@ -1,24 +1,25 @@
 // The whole 3D world: a game box on a dark table that opens onto the board you then play on.
 // One scene, one camera, one set of materials from the closed box to the interactive board.
 //
+// The board shares its way of making land, sea and light with the career island (kit.js). The
+// terrain standing on it is made in scenery.js.
+//
 // Ownership of animated properties (so nothing fights):
 //   GSAP     lid, camera rig, environment mix, interior light, tiles, robber, intro overlay opacity
+//   journey  the camera's trips between the whole board and one tile (GSAP): `visit`
 //   ticker   pointer tilt + hover lift (intro only), dust mote drift (intro only)
 //   drift    (atmosphere.js) wind trails and leaves, board only, GSAP-driven and paused behind content
 import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
-  CanvasTexture,
   Color,
   DirectionalLight,
-  ExtrudeGeometry,
   Fog,
   Group,
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
@@ -28,7 +29,6 @@ import {
   Points,
   PointsMaterial,
   Raycaster,
-  RepeatWrapping,
   Scene,
   ShadowMaterial,
   SphereGeometry,
@@ -43,32 +43,43 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import gsap from 'gsap'
 import { HOME, destinations, islandTiles } from '../content/board'
-import { fills } from '../content/terrain'
 import { SQRT3, pointInHex } from '../lib/hex'
 import { buildDetails, createDrift } from './atmosphere'
-import { drawBoard, drawContactShadow, drawLid, drawPaper, drawSoftDot, drawTileTop } from './textures'
-import { fontsReady, hexShape, robberGeometry, tileUV, wallRing } from './geometry'
+import { fontsReady, robberGeometry, wallRing } from './geometry'
+import { LIGHT, SHADOW_STRENGTH, SUN, createTerrain, createWater, disposeScene, sunkBy, textureMaker } from './kit'
+import { sceneryFor } from './scenery'
+import { voyage } from '../lib/voyage'
+import { GROUND, drawContactShadow, drawGround, drawLid, drawPaper, drawSoftDot } from './textures'
 
 // World units: one unit is one hex size. The box is roomy, so once the camera is down at the
 // board its walls sit outside the frame and the sea around the island fills the view.
 const BASE = { w: 24, d: 17, h: 2.8, wall: 0.26 }
 const LID = { w: 24.4, d: 17.4, h: 1.5, top: 0.28, wall: 0.2 }
 const CORNER = 0.2
-const INSERT_Y = 1.6
-const TILE = { r: 0.93, round: 0.15, depth: 0.08, bevel: 0.025 }
-const TILE_BASE_Y = INSERT_Y + TILE.bevel
-const TILE_TOP = INSERT_Y + TILE.depth + TILE.bevel * 2
+const SEA_Y = 1.6 // the sea's surface, inside the box
+const LAND_H = 0.2
+const TILE_TOP = SEA_Y + LAND_H
+const HOVER_LIFT = 0.09
+const HOVER_LIGHT = 0.13 // how much a raised tile brightens...
+const HOVER_DIM = 0.07 // ...and the rest of the board steps back
+// Clear turquoise, deeper away from the shore.
+const SEA_COLORS = {
+  day: { a: '#93d8d3', b: '#67c1c2', foam: '#f6fffc' },
+  night: { a: '#1d4a56', b: '#143945', foam: '#8fc2cf' },
+}
 const LID_CLOSED_Y = BASE.h + 0.02 - LID.h + LID.top
 const FOV = 28
-const SUNK = 0.15 // tiles wait just below the sea until the box opens
 const ROBBER_H = 0.68
-const ROBBER_SUNK_Y = TILE_TOP - ROBBER_H - 0.25 // fully below the sea while the box is shut
+const ROBBER_SUNK_Y = SEA_Y - ROBBER_H - 0.06 // fully below the sea while the box is shut
 
 const INTRO_VIEW = { yaw: 0.44, pitch: 0.7 }
 const INTRO_VIEW_PORTRAIT = { yaw: 0.34, pitch: 0.84 }
 // A clear, comfortably angled overview: labels stay upright and the far row stays readable.
 const BOARD_PITCH = 0.98
 const BOARD_PITCH_PORTRAIT = 1.06
+
+// Standing inside a tile: lower and closer, until its ground fills the view.
+const CLOSE_PITCH = 0.74
 
 // The robber rests low in a destination hex (towards the camera), clear of the label above it.
 const REST_DROP = 0.56
@@ -78,15 +89,18 @@ const LABEL_SPREAD = 1.22
 
 const ENV = {
   intro: { c: '#4b4433', m: '#1f2d2a', e: '#0f1817', sky: '#7f9893', ground: '#2b2a22', hemi: 0.42, key: 0.5, pool: 2.5 },
-  board: { c: '#e4f4f1', m: '#cdebe7', e: '#b4dcd8', sky: '#fffdf8', ground: '#d8d0bc', hemi: 1.4, key: 2.0, pool: 0 },
+  board: { c: '#e4f4f1', m: '#cdebe7', e: '#b4dcd8', sky: LIGHT.day.sky, ground: LIGHT.day.ground, hemi: LIGHT.day.hemi, key: LIGHT.day.power, pool: 0 },
 }
 
 // Night: the same two environments, re-valued. `night` (0 to 1) blends them; GSAP owns that value.
 const ENV_NIGHT = {
   intro: { c: '#2a3a4c', m: '#122030', e: '#070d15', sky: '#86a8cc', ground: '#16212c', hemi: 0.5, key: 0.5, pool: 2.2 },
-  board: { c: '#1f4650', m: '#143741', e: '#0b2530', sky: '#9fc4da', ground: '#2a4553', hemi: 0.74, key: 0.86, pool: 0 },
+  board: { c: '#1f4650', m: '#143741', e: '#0b2530', sky: LIGHT.night.sky, ground: LIGHT.night.ground, hemi: LIGHT.night.hemi, key: LIGHT.night.power, pool: 0 },
 }
-const KEY_COLORS = { day: '#fff6e6', night: '#9fb8e6' }
+const KEY_COLORS = { day: LIGHT.day.key, night: LIGHT.night.key }
+// The key light: high over the closed box, then the same low sun as the career island.
+const KEY_INTRO = new Vector3(-9, 26, 11)
+const KEY_BOARD = SUN.clone().multiplyScalar(1.6)
 const mixHex = new Color()
 const mixHex2 = new Color()
 const lerpHex = (a, b, t) => `#${mixHex.set(a).lerp(mixHex2.set(b), t).getHexString()}`
@@ -108,7 +122,7 @@ const LAMP_SPOTS = [
 ]
 const LAMP_DROP = 2.2
 
-const tiles = islandTiles()
+const tiles = islandTiles().map((t) => ({ ...t, h: LAND_H }))
 const tileXZ = (t) => ({ x: SQRT3 * (t.q + t.r / 2), z: 1.5 * t.r })
 const destTile = Object.fromEntries(tiles.filter((t) => t.dest).map((t) => [t.dest, t]))
 
@@ -134,6 +148,7 @@ export async function createWorld({
   reduced,
   opened,
   robberAt,
+  visiting = null, // the destination whose page is open, if the visit starts there
   getLabel,
   getReserve,
   night: startNight = false,
@@ -141,6 +156,7 @@ export async function createWorld({
   onContextLost,
   onBoxClick,
   onTileClick,
+  onHot,
   onDrop,
 }) {
   await fontsReady()
@@ -164,24 +180,22 @@ export async function createWorld({
   const scene = new Scene()
   scene.fog = new Fog(ENV.board.m, 400, 800)
   const camera = new PerspectiveCamera(FOV, 1, 0.5, 260)
-  const textures = []
-  const tex = (source, { repeat = false, aniso = 1, color = true } = {}) => {
-    const t = new CanvasTexture(source)
-    if (color) t.colorSpace = SRGBColorSpace
-    t.anisotropy = Math.min(aniso, renderer.capabilities.getMaxAnisotropy())
-    if (repeat) t.wrapS = t.wrapT = RepeatWrapping
-    textures.push(t)
-    return t
-  }
+  const tex = textureMaker(renderer)
 
   // ---------- Lights. On the board, hemisphere + key on upward faces = PI, so prints read true.
   const hemi = new HemisphereLight(ENV.intro.sky, ENV.intro.ground, ENV.intro.hemi)
   scene.add(hemi)
   const key = new DirectionalLight(0xfff6e6, ENV.intro.key) // soft daylight, a touch warm
-  key.position.set(-9, 26, 11)
+  key.position.copy(KEY_INTRO)
   key.castShadow = true
   key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048)
-  Object.assign(key.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 4, far: 70 })
+  Object.assign(key.shadow.camera, { near: 4, far: 70 })
+  // Wide enough for the whole box, or drawn in around the island for crisper shadows.
+  const shadowReach = (n) => {
+    Object.assign(key.shadow.camera, { left: -n, right: n, top: n, bottom: -n })
+    key.shadow.camera.updateProjectionMatrix()
+  }
+  shadowReach(opened ? 7 : 18)
   key.shadow.bias = -0.0004
   key.shadow.radius = 4 // softer, more diffuse shadow edges where the renderer supports it
   key.shadow.normalBias = 0.03
@@ -193,7 +207,7 @@ export async function createWorld({
   scene.add(pool, pool.target)
   // Lamplight from inside the box, glimpsed as the lid comes off.
   const glow = new PointLight(0xffc98a, 0, 16, 2)
-  glow.position.set(0, INSERT_Y + 1.05, 0) // under the lid, so it only shows once the lid lifts
+  glow.position.set(0, SEA_Y + 1.05, 0) // under the lid, so it only shows once the lid lifts
   scene.add(glow)
 
   const tilt = new Group() // pointer tilt (ticker)
@@ -252,60 +266,81 @@ export async function createWorld({
   base.add(baseFloor)
   slide.add(base)
 
-  // ---------- The board: sea and shore printed on the insert, land tiles raised.
+  // ---------- The board, built from the shared kit in a group whose floor is the surface of the sea.
+  const isle = new Group()
+  isle.position.y = SEA_Y
+  slide.add(isle)
   const insW = BOX.w - BOX.wall * 2 - 0.04
   const insD = BOX.d - BOX.wall * 2 - 0.04
-  const ppu = (small ? 1536 : 2560) / Math.max(insW, insD)
-  const boardCanvas = document.createElement('canvas')
-  boardCanvas.width = Math.round(insW * ppu)
-  boardCanvas.height = Math.round(insD * ppu)
-  drawBoard(boardCanvas.getContext('2d'), boardCanvas.width, boardCanvas.height, boardCanvas.width / 2, boardCanvas.height / 2, ppu, {
-    withLand: false,
-  })
-  const insert = new Mesh(new PlaneGeometry(insW, insD), new MeshLambertMaterial({ map: tex(boardCanvas, { aniso: 8 }) }))
-  insert.rotation.x = -Math.PI / 2
-  insert.position.y = INSERT_Y
-  insert.receiveShadow = true
-  slide.add(insert)
-  const stackH = INSERT_Y - 0.21
+  const stackH = SEA_Y - 0.23
   const insertEdge = new Mesh(new RoundedBoxGeometry(insW, stackH, insD, 1, 0.02), kraftInside)
   insertEdge.position.y = 0.2 + stackH / 2
   slide.add(insertEdge)
 
-  const tileGeo = new ExtrudeGeometry(hexShape(TILE.r - TILE.bevel, TILE.round), {
-    depth: TILE.depth,
-    bevelEnabled: true,
-    bevelThickness: TILE.bevel,
-    bevelSize: TILE.bevel,
-    bevelSegments: 2,
-    curveSegments: 5,
-    UVGenerator: tileUV(TILE.r),
+  const terrain = createTerrain({ tex, topFor: (t) => drawGround(t, small ? 256 : 512), sideFor: (t) => GROUND[t].side })
+  // Each tile's group rises out of the sea (p, 0 to 1); its mesh, which carries everything standing
+  // on it, lifts a little on hover.
+  const land = tiles.map((t) => {
+    const made = terrain.tile(t)
+    made.mesh.userData = { tile: t }
+    isle.add(made.group)
+    return { ...t, ...made, p: opened ? 1 : 0 }
   })
-  tileGeo.rotateX(-Math.PI / 2)
-  const topMats = new Map()
-  const sideMats = new Map()
-  const tileMeshes = []
-  const destMeshes = {}
-  for (const t of tiles) {
-    // Destinations carry a faint printed motif; the outer ring has 3D scenery instead, so those
-    // tiles stay plain rather than drawing the same thing twice.
-    const motif = t.dest ? 'quiet' : t.d === 2 ? 'none' : 'full'
-    const k = `${t.terrain}:${motif}`
-    if (!topMats.has(k)) topMats.set(k, new MeshLambertMaterial({ map: tex(drawTileTop(t.terrain, motif), { aniso: 4 }) }))
-    if (!sideMats.has(t.terrain)) sideMats.set(t.terrain, new MeshLambertMaterial({ color: new Color(fills[t.terrain][1]).multiplyScalar(0.86) }))
-    const m = new Mesh(tileGeo, [topMats.get(k), sideMats.get(t.terrain)])
-    const p = tileXZ(t)
-    m.position.set(p.x, TILE_BASE_Y - (opened ? 0 : SUNK), p.z)
-    m.castShadow = m.receiveShadow = true
-    m.userData = { tile: t }
-    if (t.dest) destMeshes[t.dest] = m
-    tileMeshes.push(m)
-    slide.add(m)
+  const water = createWater({ tex, land, sea: SEA_COLORS })
+  isle.add(water.group)
+  const applyRise = (t) => {
+    t.group.position.y = sunkBy(t.h, t.p)
+    water.landMoved()
+  }
+  land.forEach(applyRise)
+  const destMeshes = Object.fromEntries(land.filter((t) => t.dest).map((t) => [t.dest, t.mesh]))
+
+  // In the box the sea ends at the walls. As the camera comes down the walls sink away and the
+  // water runs on past the edge of the view (spread, 0 to 1).
+  const sea = {
+    value: 0,
+    spread(v) {
+      if (v === undefined) return sea.value
+      sea.value = v
+      const x = insW / 2 + (45 - insW / 2) * v
+      const z = insD / 2 + (45 - insD / 2) * v
+      water.uniforms.uReach.value.set(x, z)
+      water.shade.scale.set(x / 45, 1, z / 45)
+      base.position.y = -1.7 * v
+      return v
+    },
+  }
+  sea.spread(opened ? 1 : 0)
+
+  // The terrain itself: a small sculpted scene on every tile, growing in as the island rises.
+  const softDot = tex(drawSoftDot(64, 0.15), { color: false })
+  const startScale = opened ? 1 : 0.001
+  const details = buildDetails({ tiles, tileMeshes: land.map((t) => t.mesh), localTop: LAND_H, startScale, shadowMap: softDot, recipeFor: sceneryFor })
+
+  // Destinations carry their own copy of their materials, so one tile can catch more light.
+  const lit = {}
+  for (const t of land) {
+    if (!t.dest) continue
+    t.mesh.material = t.mesh.material.map((m) => {
+      const own = m.clone()
+      own.emissive.set(m.map ? '#ffffff' : m.color)
+      own.emissiveMap = m.map
+      own.emissiveIntensity = 0
+      return own
+    })
+    lit[t.dest] = {
+      mats: t.mesh.material,
+      get v() {
+        return this.mats[0].emissiveIntensity
+      },
+      set v(x) {
+        for (const m of this.mats) m.emissiveIntensity = x
+      },
+    }
   }
 
-  // Soft terrain details on the outer ring. They ride on their tiles and grow in as the island rises.
-  const softDot = tex(drawSoftDot(64, 0.15), { color: false })
-  const details = buildDetails({ tiles, tileMeshes, localTop: TILE.depth + TILE.bevel, startScale: opened ? 1 : 0.001, shadowMap: softDot })
+  // The sea moves on the drift's slow clock.
+  const ambient = (clock) => (water.uniforms.uTime.value = clock)
 
   // ---------- Robber: root (board position) > lift (pickup, tilt and wobble, pivoting on its base).
   const robberRoot = new Group()
@@ -379,7 +414,7 @@ export async function createWorld({
   scene.add(motes)
 
   // ---------- Drift: a few wind trails and leaves over the board (never under reduced motion).
-  const drift = reduced ? null : createDrift({ parent: slide, makeTexture: tex, small, baseY: TILE_TOP, swayers: details.map((h) => h.pivot), water: { y: INSERT_Y + 0.004, w: insW, d: insD } })
+  const drift = reduced ? null : createDrift({ parent: slide, makeTexture: tex, small, baseY: TILE_TOP, swayers: details.map((h) => h.pivot), onFlow: ambient })
 
   // ---------- Environment mix: 0 = quiet intro table, 1 = calm board. One setter, one owner (GSAP).
   const cA = new Color()
@@ -388,6 +423,7 @@ export async function createWorld({
   let fogNear = 60
   let fogFar = 140
   const env = { value: 0 }
+  const dim = { value: 0 } // the board stepping back behind a raised tile
   const night = { value: startNight ? 1 : 0 } // 0 day, 1 night (GSAP owns it)
   const applyEnv = (t) => {
     env.value = t
@@ -395,16 +431,20 @@ export async function createWorld({
     const B = mixEnv(ENV.board, ENV_NIGHT.board, night.value)
     key.color.set(lerpHex(KEY_COLORS.day, KEY_COLORS.night, night.value))
     scene.fog.color.set(B.m)
-    hemi.intensity = I.hemi + (B.hemi - I.hemi) * t
+    const back = 1 - dim.value * t
+    hemi.intensity = (I.hemi + (B.hemi - I.hemi) * t) * back
     hemi.color.set(I.sky).lerp(cB.set(B.sky), t)
     hemi.groundColor.set(I.ground).lerp(cB.set(B.ground), t)
-    key.intensity = I.key + (B.key - I.key) * t
-    key.shadow.intensity = 1 - 0.32 * t // gentler shadows once the board is in daylight
+    key.intensity = (I.key + (B.key - I.key) * t) * back
+    key.position.lerpVectors(KEY_INTRO, KEY_BOARD, t)
+    key.shadow.intensity = 1 - (1 - SHADOW_STRENGTH) * t // gentler shadows once the board is in daylight
     pool.intensity = I.pool + (B.pool - I.pool) * t
     scene.fog.near = 400 + (fogNear - 400) * t
     scene.fog.far = 800 + (fogFar - 800) * t
     motes.material.opacity = 0.5 * Math.max(0, 1 - t * 1.8)
     contact.material.opacity = 0.5 - 0.2 * t
+    // The sea is lit by hand: lamplight in the box, daylight on the board.
+    water.uniforms.uLight.value.setRGB(0.34 + 0.66 * t, 0.32 + 0.68 * t, 0.28 + 0.72 * t)
   }
   // The table's darkness lifts a little later than the lights, once the board fills most of
   // the frame, so the passage reads as warm lamplight then daylight rather than a grey fade.
@@ -477,7 +517,7 @@ export async function createWorld({
     applyEnv(env.value)
     applyBg(bg.value)
     robberMat.emissiveIntensity = 0.32 * night.value
-    drift?.setNight(night.value)
+    water.setNight(night.value)
     dirty = true
   }
   let nightTl = null
@@ -524,8 +564,10 @@ export async function createWorld({
   // Place the camera (for a given yaw/pitch) so `points` fit inside the pixel rectangle `rect`.
   const fit = (target, points, rect) => {
     const saved = { ...rig }
-    Object.assign(rig, target)
-    for (let i = 0; i < 12; i++) {
+    // Always solved from the same start, never from where the camera happens to be, so the same
+    // window gives the same framing however the visitor got there.
+    Object.assign(rig, { dist: 30, tx: 0, tz: 0 }, target)
+    for (let i = 0; i < 40; i++) {
       applyRig()
       let x0 = Infinity
       let x1 = -Infinity
@@ -538,7 +580,8 @@ export async function createWorld({
         y0 = Math.min(y0, s.y)
         y1 = Math.max(y1, s.y)
       }
-      rig.dist *= Math.max((x1 - x0) / rect.w, (y1 - y0) / rect.h)
+      const scale = Math.max((x1 - x0) / rect.w, (y1 - y0) / rect.h)
+      rig.dist *= scale
       const dx = rect.x + rect.w / 2 - (x0 + x1) / 2
       const dy = rect.y + rect.h / 2 - (y0 + y1) / 2
       const wpp = (2 * rig.dist * Math.tan((FOV * Math.PI) / 360)) / H
@@ -547,6 +590,7 @@ export async function createWorld({
       rig.tx -= (right.x * dx - up.x * dy) * wpp
       rig.ty -= (right.y * dx - up.y * dy) * wpp
       rig.tz -= (right.z * dx - up.z * dy) * wpp
+      if (Math.abs(scale - 1) < 1e-4 && Math.abs(dx) + Math.abs(dy) < 0.05) break
     }
     const out = { yaw: rig.yaw, pitch: rig.pitch, dist: rig.dist, tx: rig.tx, ty: rig.ty, tz: rig.tz }
     Object.assign(rig, saved)
@@ -596,6 +640,16 @@ export async function createWorld({
     return pose
   }
 
+  // Inside one tile: its ground fills the frame, whatever the screen's shape.
+  const closePose = (id) => {
+    const { yaw } = boardPose() // (and the haze that goes with it)
+    const p = tileXZ(destTile[id])
+    const across = 2 * Math.tan((FOV * Math.PI) / 360) * (W / H)
+    return { yaw, pitch: CLOSE_PITCH, dist: Math.max(2.9, 1.5 / across), tx: p.x, ty: TILE_TOP + 0.08, tz: p.z + 0.08 }
+  }
+  let at = reduced || !destTile[visiting] ? null : visiting // which tile the camera is in, if any
+  const pose = () => (at ? closePose(at) : boardPose())
+
   const placePool = () => {
     if (!bgEl) return
     const s = toScreen(v.set(0, 1.2, 0))
@@ -605,15 +659,21 @@ export async function createWorld({
 
   // ---------- Labels: crisp HTML anchored to the 3D destinations.
   const anchor = new Vector3()
+  // How visible the labels are: the visited destination's own, and all the others.
+  const show = { own: 1, rest: 1 }
+  let owner = null
+  const clear = (el, o) => el && (el.style.opacity = o > 0.995 ? '' : o.toFixed(3))
   const updateLabels = () => {
+    clear(getLabel?.('hint'), show.rest)
     for (const d of destinations) {
       const el = getLabel?.(d.id)
       if (!el) continue
       const p = tileXZ(destTile[d.id])
       // Top and bottom row labels lean a little outward, so neighbouring labels never touch.
       const x = Math.abs(p.z) > 1 ? p.x * LABEL_SPREAD : p.x
-      const s = toScreen(anchor.set(x, TILE_TOP + destMeshes[d.id].position.y - TILE_BASE_Y, p.z - LABEL_RAISE))
+      const s = toScreen(anchor.set(x, TILE_TOP + destMeshes[d.id].position.y, p.z - LABEL_RAISE))
       el.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0)`
+      clear(el, d.id === owner ? show.own : show.rest)
     }
   }
 
@@ -634,6 +694,7 @@ export async function createWorld({
   const decorGap = small ? 1000 / 24 : 1000 / 36
 
   const render = () => {
+    water.refresh()
     renderer.render(scene, camera)
     updateLabels()
     if (!firstFrame) {
@@ -693,7 +754,8 @@ export async function createWorld({
     camera.aspect = W / H
     camera.updateProjectionMatrix()
     if (!active) {
-      Object.assign(rig, phase === 'board' ? boardPose() : introPose())
+      endJourney()
+      Object.assign(rig, phase === 'board' ? pose() : introPose())
       applyRig()
       if (phase === 'board') {
         applyEnv(1)
@@ -710,6 +772,107 @@ export async function createWorld({
     }
   }
 
+  // ---------- Journeys: between the whole board and the inside of one tile.
+  let journey = null
+  let hot = null
+  // Everything a journey touches, put where it belongs once the camera is at rest.
+  const endJourney = () => {
+    journey?.kill()
+    journey = null
+    gsap.killTweensOf([show, dim, ...Object.values(lit), ...Object.values(destMeshes).map((m) => m.position)])
+    for (const [id, m] of Object.entries(destMeshes)) {
+      const held = id === hot // already under the pointer again
+      m.position.y = held ? HOVER_LIFT : 0
+      lit[id].v = held ? HOVER_LIGHT : 0
+    }
+    show.own = show.rest = at ? 0 : 1
+    owner = at
+    dim.value = hot ? HOVER_DIM : 0
+    if (env.value) applyEnv(env.value)
+    if (paused) drift?.pause()
+    dirty = true
+  }
+  // One straight flight: distance changes evenly to the eye, and the target slides across in step
+  // with it, so the tile being visited moves in a clean line towards (or away from) the centre.
+  const fly = (tl, to, duration, ease) => {
+    const from = { ...rig }
+    const zoomed = Math.abs(from.dist - to.dist) > 0.5
+    const s = { p: 0 }
+    let last = 0
+    let spent = 0
+    let frames = 0
+    tl.to(s, {
+      p: 1,
+      duration,
+      ease,
+      onUpdate: () => {
+        rig.dist = Math.exp(Math.log(from.dist) + (Math.log(to.dist) - Math.log(from.dist)) * s.p)
+        const u = zoomed ? (from.dist - rig.dist) / (from.dist - to.dist) : s.p
+        for (const k of ['tx', 'ty', 'tz', 'yaw']) rig[k] = from[k] + (to[k] - from[k]) * u
+        rig.pitch = from.pitch + (to.pitch - from.pitch) * s.p
+        applyRig()
+        const now = performance.now()
+        if (last) {
+          spent += now - last
+          frames++
+        }
+        last = now
+      },
+      onComplete: () => frames > 4 && voyage.report(spent / frames),
+    }, 0)
+  }
+  // Go to a destination's tile, or (null) back to the whole board. May be called at any moment,
+  // including halfway through another journey: it always continues from where the camera is.
+  const visit = (id, { animate = true } = {}) => {
+    const to = reduced || !destTile[id] ? null : id
+    if (to === at) return
+    const from = at
+    at = to
+    if (phase !== 'board') return
+    hot = null
+    setLabelState('data-hot', [])
+    if (!animate || reduced) {
+      endJourney()
+      Object.assign(rig, pose())
+      applyRig()
+      keepDrawing(0.05)
+      return
+    }
+    journey?.kill()
+    const { dive, rise } = voyage.pace
+    const T = to && from ? 0.45 : to ? dive : rise
+    const tl = (journey = gsap.timeline({ onComplete: endJourney }))
+    const soft = { ease: 'power2.out', overwrite: 'auto' }
+    const relight = { ...soft, onUpdate: () => applyEnv(env.value) }
+    fly(tl, pose(), T, to && from ? 'power2.inOut' : to ? 'power2.inOut' : 'power3.inOut')
+    if (to) {
+      // Pressed, like a piece under a fingertip, and released as the camera sets off.
+      owner = to
+      const m = destMeshes[to].position
+      gsap.to(m, { keyframes: [{ y: -0.02, duration: 0.11, ease: 'power2.out' }, { y: 0.03, duration: 0.3, ease: 'power2.out' }], overwrite: 'auto' })
+      gsap.to(lit[to], { v: HOVER_LIGHT * 0.8, duration: 0.11, ...soft })
+      gsap.to(dim, { value: 0, duration: T * 0.6, ...relight })
+      gsap.to(show, { rest: 0, duration: T * 0.3, ...soft })
+      gsap.to(show, { own: 0, duration: T * 0.3, delay: T * 0.32, ease: 'power1.in' })
+      for (const [other, mesh] of Object.entries(destMeshes)) {
+        if (other === to) continue
+        gsap.to(mesh.position, { y: 0, duration: 0.2, ...soft })
+        gsap.to(lit[other], { v: 0, duration: 0.2, ...soft })
+      }
+    } else {
+      // Back out: the tile just left stays raised until the board is whole again, then settles.
+      owner = from
+      gsap.killTweensOf(show)
+      gsap.to(show, { own: 1, duration: T * 0.35, delay: T * 0.45, ease: 'power1.out' })
+      gsap.to(show, { rest: 1, duration: T * 0.35, delay: T * 0.65, ease: 'power1.out' })
+      tl.to(destMeshes[from].position, { y: HOVER_LIFT, duration: T * 0.6, ease: 'power2.out' }, 0)
+        .to(lit[from], { v: HOVER_LIGHT, duration: T * 0.6, ease: 'power2.out' }, 0)
+        .to(destMeshes[from].position, { y: 0, duration: 0.42, ease: 'power2.inOut' }, T + 0.1)
+        .to(lit[from], { v: 0, duration: 0.42, ease: 'power2.inOut' }, T + 0.1)
+    }
+    keepDrawing(tl.duration() + 0.1)
+  }
+
   // ---------- The board's state at rest (also used to skip the opening).
   const settleBoard = () => {
     settleSlide()
@@ -719,19 +882,24 @@ export async function createWorld({
     tilt.rotation.set(0, 0, 0)
     hover.position.y = 0
     glow.intensity = 0
-    for (const m of tileMeshes) {
-      gsap.killTweensOf(m.position)
-      m.position.y = TILE_BASE_Y
+    for (const t of land) {
+      gsap.killTweensOf([t, t.mesh.position])
+      t.p = 1
+      t.mesh.position.y = 0
+      applyRise(t)
     }
+    sea.spread(1)
+    shadowReach(7)
     for (const h of details) {
       gsap.killTweensOf(h.holder.scale)
       h.holder.scale.setScalar(1)
     }
+    endJourney()
     drift?.show(!paused)
     lampsTo(night.value > 0.5, { animate: true })
     gsap.killTweensOf(robberRoot.position)
     robberRoot.position.y = TILE_TOP
-    Object.assign(rig, boardPose())
+    Object.assign(rig, pose())
     applyRig()
     applyEnv(1)
     applyBg(1)
@@ -757,6 +925,7 @@ export async function createWorld({
       active = null
     }
     settleSlide()
+    shadowReach(18)
     const fromClosed = lid.position.y < LID_CLOSED_Y + 0.5
     lid.visible = true
     phase = 'opening'
@@ -791,9 +960,11 @@ export async function createWorld({
       .to(envProxy, { mix: 1, duration: 1.0, ease: 'power1.inOut' }, 0.25)
       .to(envProxy, { bg: 1, duration: 0.85, ease: 'power2.in' }, 0.45)
     // The island rises out of the sea from the centre outwards; the robber pops up last.
-    for (const m of tileMeshes) {
-      active.to(m.position, { y: TILE_BASE_Y, duration: 0.42, ease: 'back.out(1.6)' }, 0.42 + m.userData.tile.d * 0.09)
+    for (const t of land) {
+      active.to(t, { p: 1, duration: 0.46, ease: 'back.out(1.3)', onUpdate: applyRise, onUpdateParams: [t] }, 0.38 + t.d * 0.09)
     }
+    // The box's walls sink away as the sea runs on past them.
+    active.to(sea, { spread: 1, duration: 0.5, ease: 'power2.inOut' }, 0.82)
     // Trees, hills and wheat settle in just after the tile beneath them.
     for (const h of details) {
       active.to(h.holder.scale, { x: 1, y: 1, z: 1, duration: 0.5, ease: 'back.out(1.7)' }, 0.62 + h.d * 0.09)
@@ -810,11 +981,16 @@ export async function createWorld({
     lid.position.set(0, LID_CLOSED_Y, 0)
     lid.rotation.set(0, 0, 0)
     glow.intensity = 0
+    endJourney()
     // Under the shut lid the island goes back below the sea, ready to rise again on the next opening.
-    for (const m of tileMeshes) {
-      gsap.killTweensOf(m.position)
-      m.position.y = TILE_BASE_Y - SUNK
+    for (const t of land) {
+      gsap.killTweensOf([t, t.mesh.position])
+      t.p = 0
+      t.mesh.position.y = 0
+      applyRise(t)
     }
+    sea.spread(0)
+    shadowReach(18)
     for (const h of details) {
       gsap.killTweensOf(h.holder.scale)
       h.holder.scale.setScalar(0.001)
@@ -854,6 +1030,9 @@ export async function createWorld({
     lampsTo(false, { animate: false })
     finish(false)
     setHot(null)
+    journey?.kill()
+    journey = null
+    at = null
     setLabelState('data-target', [])
     clearTimeout(pulseTimer)
     robberTl?.progress(1)
@@ -865,6 +1044,7 @@ export async function createWorld({
     lid.visible = true
     motes.visible = MOTES > 0
     phase = 'closing'
+    shadowReach(18)
     canvas.style.cursor = ''
     const to = introPose()
     active = gsap.timeline({
@@ -878,6 +1058,7 @@ export async function createWorld({
     active
       .to(rig, { yaw: to.yaw, pitch: to.pitch, tx: to.tx, ty: to.ty, tz: to.tz, duration: 1.0, ease: 'power2.inOut' }, 0)
       .to(zoom, { log: Math.log(to.dist), duration: 1.0, ease: 'power1.inOut' }, 0)
+      .to(sea, { spread: 0, duration: 0.7, ease: 'power2.inOut' }, 0)
       .to(envProxy, { bg: 0, duration: 0.8, ease: 'power2.out' }, 0)
       .to(envProxy, { mix: 0, duration: 1.0, ease: 'power1.inOut' }, 0.12)
       // A last glimpse of lamplight inside as the lid comes down over it.
@@ -1007,6 +1188,12 @@ export async function createWorld({
     const d = Math.hypot(px - (a.x + (b.x - a.x) * t), py - (a.y + (b.y - a.y) * t))
     return d <= Math.max(len * 0.42, 14) + (coarse ? 10 : 2)
   }
+  // The destination under the pointer (after `aim`): its tile, or anything standing on it.
+  const destHit = () => {
+    let o = ray.intersectObjects(Object.values(destMeshes))[0]?.object
+    while (o && !o.userData.tile) o = o.parent
+    return o?.userData.tile.dest ?? null
+  }
   const boardPoint = (e) => {
     aim(e)
     return ray.ray.intersectPlane(surface, hitPoint) ? { x: hitPoint.x, z: hitPoint.z } : null
@@ -1026,14 +1213,22 @@ export async function createWorld({
       else el.removeAttribute(attr)
     }
   }
-  let hot = null
+  // Hover: the tile is picked up a little and catches the light; its shadow opens beneath it, and
+  // the rest of the board steps back.
+  const light = (id, on) => {
+    const how = { duration: 0.2, ease: on ? 'power3.out' : 'power2.out', overwrite: 'auto' }
+    gsap.to(destMeshes[id].position, { y: on ? HOVER_LIFT : 0, ...how })
+    gsap.to(lit[id], { v: on ? HOVER_LIGHT : 0, ...how })
+  }
   const setHot = (id) => {
     if (id === hot) return
-    if (hot) gsap.to(destMeshes[hot].position, { y: TILE_BASE_Y, duration: 0.2, ease: 'power2.out', overwrite: 'auto' })
-    if (id) gsap.to(destMeshes[id].position, { y: TILE_BASE_Y + 0.07, duration: 0.2, ease: 'power2.out', overwrite: 'auto' })
+    if (hot) light(hot, false)
+    if (id) light(id, true)
+    if (!hot !== !id) gsap.to(dim, { value: id ? HOVER_DIM : 0, duration: 0.22, ease: 'power2.out', overwrite: 'auto', onUpdate: () => applyEnv(env.value) })
     hot = id
     setLabelState('data-hot', id ? [id] : [])
-    keepDrawing(0.22)
+    keepDrawing(0.24)
+    if (id) onHot?.(id)
   }
 
   let drag = null
@@ -1066,15 +1261,15 @@ export async function createWorld({
       setHot(drag.moved ? destUnder(x, z) : null)
       return
     }
-    if (e.target !== canvas) return
+    // A label stands for its tile.
+    if (e.target !== canvas) return setHot(e.target.closest?.('.dest3d')?.dataset.dest ?? null)
     aim(e)
     if (overRobber(e)) {
       canvas.style.cursor = 'grab'
       setHot(null)
       return
     }
-    const t = ray.intersectObjects(Object.values(destMeshes))[0]
-    const id = t?.object.userData.tile.dest ?? null
+    const id = destHit()
     canvas.style.cursor = id ? 'pointer' : ''
     setHot(id)
   }
@@ -1102,8 +1297,8 @@ export async function createWorld({
       }
       return
     }
-    const t = ray.intersectObjects(Object.values(destMeshes))[0]
-    press = t ? { x: e.clientX, y: e.clientY, dest: t.object.userData.tile.dest } : null
+    const dest = destHit()
+    press = dest ? { x: e.clientX, y: e.clientY, dest } : null
   }
 
   const finish = (commit) => {
@@ -1242,13 +1437,14 @@ export async function createWorld({
     if (disposed) return
     disposed = true
     active?.kill()
+    endJourney()
     robberTl?.kill()
     slideTl?.kill()
     clearTimeout(pulseTimer)
     drift?.dispose()
     nightTl?.kill()
     gsap.killTweensOf([night, ...lamps])
-    gsap.killTweensOf([...details.map((h) => h.holder.scale), ...tileMeshes.map((m) => m.position), robberRoot.position, lift.position, lift.rotation, lift.scale, blob.scale, blobMat])
+    gsap.killTweensOf([...details.map((h) => h.holder.scale), ...land, ...land.map((t) => t.mesh.position), robberRoot.position, lift.position, lift.rotation, lift.scale, blob.scale, blobMat])
     gsap.ticker.remove(tick)
     ro.disconnect()
     window.removeEventListener('pointermove', onMove)
@@ -1258,15 +1454,8 @@ export async function createWorld({
     canvas.removeEventListener('pointercancel', onCancel)
     canvas.removeEventListener('lostpointercapture', onCancel)
     canvas.removeEventListener('webglcontextlost', onLost)
-    const mats = new Set()
-    const geos = new Set()
-    scene.traverse((o) => {
-      if (o.geometry) geos.add(o.geometry)
-      if (o.material) [].concat(o.material).forEach((m) => mats.add(m))
-    })
-    geos.forEach((g) => g.dispose())
-    mats.forEach((m) => m.dispose())
-    textures.forEach((t) => t.dispose())
+    disposeScene(scene)
+    tex.dispose()
     key.shadow.map?.dispose()
     renderer.dispose()
     renderer.forceContextLoss()
@@ -1284,14 +1473,20 @@ export async function createWorld({
       else if (phase === 'intro') settleBoard()
     },
     setRobber,
+    visit,
+    // Keyboard focus on a label raises its tile, as the pointer does.
+    point: (id) => {
+      if (phase === 'board' && !paused && !drag) setHot(id)
+    },
     setNight,
     setPaused: (p) => {
       paused = p
       if (!p) dirty = true
       if (p) finish(false)
       if (phase === 'board') {
-        if (p) drift?.pause()
-        else drift?.resume()
+        // On a journey the wind and water carry on until the camera arrives.
+        if (!p) drift?.resume()
+        else if (!journey) drift?.pause()
       }
     },
     relayout: () => resize(),
@@ -1303,11 +1498,12 @@ export async function createWorld({
     debug: import.meta.env.DEV
       ? {
           seek(t) {
-            active?.pause().seek(t)
+            active?.pause().seek(t, false)
             applyRig()
             render()
           },
           home: HOME,
+          renderer,
           drift,
           draw: () => render(),
           nightState: () => ({ night: +night.value.toFixed(3), lamps: lamps.map((l) => +l.p.toFixed(2)), shown: lampGroup.visible }),
@@ -1329,7 +1525,7 @@ export async function createWorld({
             aim({ clientX: x, clientY: y })
             return { robber: overRobber({ clientX: x, clientY: y }), board: boardPoint({ clientX: x, clientY: y }), rect: canvas.getBoundingClientRect().toJSON(), W, H }
           },
-          state: () => ({ phase, rig: { ...rig }, robber: robberRoot.position.toArray().map((n) => +n.toFixed(3)), lift: lift.position.y }),
+          state: () => ({ phase, at, hot, travelling: Boolean(journey), show: [show.own, show.rest], rig: { ...rig }, robber: robberRoot.position.toArray().map((n) => +n.toFixed(3)), lift: lift.position.y }),
         }
       : undefined,
   }

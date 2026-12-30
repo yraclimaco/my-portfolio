@@ -27,7 +27,6 @@ import {
   Quaternion,
   Shape,
   ShapeGeometry,
-  ShaderMaterial,
   SphereGeometry,
   Vector2,
   Vector3,
@@ -37,7 +36,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import gsap from 'gsap'
 import { hash } from '../lib/hex'
 
-function rng(seed) {
+export function rng(seed) {
   let s = Math.max(1, Math.floor(seed) % 2147483647)
   return () => {
     s = (s * 16807) % 2147483647
@@ -54,7 +53,7 @@ const tmpS = new Vector3()
 // A geometry placed with a matrix and painted, ready to merge. Colour is shaded softly from base
 // to top (a little darker below, a little lighter above), or banded by height for layered clay and
 // stone, the way a hand-painted miniature would be.
-function part(geo, color, x, y, z, { sx = 1, sy = 1, sz = 1, tiltX = 0, tiltZ = 0, rotY = 0, shade = 0.18, bands = null } = {}) {
+export function part(geo, color, x, y, z, { sx = 1, sy = 1, sz = 1, tiltX = 0, tiltZ = 0, rotY = 0, shade = 0.18, bands = null } = {}) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone()
   tmpM.compose(tmpP.set(x, y, z), tmpQ.setFromEuler(tmpE.set(tiltX, rotY, tiltZ)), tmpS.set(sx, sy, sz))
   g.applyMatrix4(tmpM)
@@ -157,7 +156,7 @@ const fitsFromCamera = (x, z, r, h) => fits(x, z, r) && fits(x, z - h * LEAN, r 
 // ---------- Pieces
 
 // A layered pine: a flared trunk and stacked, softly curved tiers, lighter towards the top.
-function pine(c, x, z, H, R, tiers = 3) {
+export function pine(c, x, z, H, R, tiers = 3) {
   const trunkH = H * 0.22
   c.solid.push(part(trunkGeo, PALETTE.trunk, x, 0, z, { sx: R * 0.2, sy: trunkH, sz: R * 0.2, shade: 0.1 }))
   const vary = 0.96 + c.rand() * 0.08
@@ -222,7 +221,7 @@ function wheatRows(c, cx, cz) {
 
 // A small stack of terracotta bricks: courses of two, each turned across the one below, with a
 // little give in every brick so it feels laid by hand.
-function brickStack(c, x, z, courses) {
+export function brickStack(c, x, z, courses) {
   const L = 0.15
   const W = 0.072
   const H = 0.056
@@ -252,7 +251,7 @@ function brickStack(c, x, z, courses) {
 }
 
 // A single brick lying on its side nearby.
-function looseBrick(c, x, z, yaw) {
+export function looseBrick(c, x, z, yaw) {
   c.rounded.push(part(brickGeo, pick(PALETTE.bricks, c.rand), x, 0.028, z, { sx: 0.15, sy: 0.056, sz: 0.072, rotY: yaw, shade: 0.12 }))
   c.shadow(x, z, 0.09)
 }
@@ -308,8 +307,8 @@ const recipes = {
   },
   // Grain: tidy rows of wheat.
   wheat(c) {
-    const [[x, z] = c.center] = c.place(1, { r: 0.27, h: 0.22 })
-    wheatRows(c, x, z)
+    const [spot] = c.place(1, { r: 0.27, h: 0.22 })
+    wheatRows(c, ...(spot ?? c.center))
   },
   // Ore: three low, rounded peaks with small cream caps, and a couple of boulders.
   mountains(c) {
@@ -330,18 +329,21 @@ const recipes = {
 }
 
 // Details for the outer ring. Everything is placed inside its own tile, clear of the edges.
-export function buildDetails({ tiles, tileMeshes, localTop, startScale, shadowMap }) {
+// `localTop` may be a function of the tile (land with different heights), and `keepClear` may return
+// [x, z, r] discs within a tile to leave empty (a road passing through). A board may bring its
+// own recipes instead: `recipeFor(tile)`.
+export function buildDetails({ tiles, tileMeshes, localTop, startScale, shadowMap, keepClear, recipeFor }) {
   const holders = []
   const lit = new MeshLambertMaterial({ vertexColors: true, flatShading: true })
   const smoothLit = new MeshLambertMaterial({ vertexColors: true })
   const soft = new MeshBasicMaterial({ map: shadowMap, color: '#5c3d22', transparent: true, opacity: 0.3, depthWrite: false, fog: false })
   tiles.forEach((t, i) => {
-    const recipe = recipes[t.terrain]
-    if (t.dest || t.d < 2 || !recipe) return
+    const recipe = recipeFor ? recipeFor(t) : !t.dest && t.d >= 2 && recipes[t.terrain]
+    if (!recipe) return
     const rand = rng(hash(t.q * 31 + 5, t.r * 17 - 3) * 1e9 + 7)
     // Settled slightly towards the front of the tile, so tall pieces still stand inside it from the camera.
     const center = [0, 0.05]
-    const taken = []
+    const taken = keepClear?.(t) ?? []
     const place = (n, { r, h }) => {
       const pts = []
       let guard = 0
@@ -360,10 +362,12 @@ export function buildDetails({ tiles, tileMeshes, localTop, startScale, shadowMa
     const solid = []
     const rounded = []
     const sway = []
+    const leaves = [] // sways too, but smooth-shaded
     const decals = []
-    recipe({ place, rand, solid, rounded, sway, center, shadow: (x, z, r) => decals.push(decal(x, z, r)) })
+    if (!recipeFor) rand() // the career island's scenery was laid out after one draw
+    recipe({ place, rand, solid, rounded, sway, leaves, center, shadow: (x, z, r) => decals.push(decal(x, z, r)) })
     const holder = new Group()
-    holder.position.y = localTop
+    holder.position.y = typeof localTop === 'function' ? localTop(t) : localTop
     holder.scale.setScalar(startScale)
     const make = (parts, material, cast) => {
       const geo = parts.length ? mergeGeometries(parts) : null
@@ -385,12 +389,13 @@ export function buildDetails({ tiles, tileMeshes, localTop, startScale, shadowMa
     // The moving parts hang from a pivot at the foot of the group, so they lean as one.
     const pivot = new Group()
     const moving = make(sway, lit, true)
-    if (moving) {
-      pivot.add(moving)
-      holder.add(pivot)
-    }
+    const foliage = make(leaves, smoothLit, true)
+    if (moving) pivot.add(moving)
+    if (foliage) pivot.add(foliage)
+    const sways = pivot.children.length > 0
+    if (sways) holder.add(pivot)
     tileMeshes[i].add(holder)
-    holders.push({ holder, pivot: moving ? pivot : null, d: t.d })
+    holders.push({ holder, pivot: sways ? pivot : null, d: t.d, index: i })
   })
   return holders
 }
@@ -510,80 +515,13 @@ const LEAF_LANES = [
   { z: 3.3, y: 1.5 },
 ]
 
-// The water: one soft shader on a single plane. Long, thin veins of light flow slowly in one
-// direction, bending as they go, like sunlight moving across a calm surface; a very faint deeper
-// tone drifts underneath. It thins out near the island so the shore stays clean.
-const WATER_VERT = `
-varying vec2 vW;
-void main() {
-  vW = position.xz;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`
-const WATER_FRAG = `
-varying vec2 vW;
-uniform float uTime;
-uniform float uFade;
-uniform float uNight;
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-float noise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-// Thin, soft lines where a slowly moving noise field crosses its midpoint.
-float veins(vec2 p, float t) {
-  p.x -= t * 0.07;
-  vec2 warp = vec2(noise(p * 0.7 + vec2(t * 0.03, 0.0)), noise(p * 0.7 + vec2(5.2, -t * 0.025)));
-  p += (warp - 0.5) * 1.4;
-  float n = noise(p * 1.35);
-  return smoothstep(0.86, 0.995, 1.0 - abs(n * 2.0 - 1.0));
-}
-void main() {
-  vec2 p = vec2(vW.x * 0.45, vW.y * 1.05);
-  float light = veins(p, uTime) * 0.8 + veins(p * 1.8 + 3.1, uTime * 1.25 + 9.0) * 0.45;
-  float deep = smoothstep(0.4, 0.8, noise(p * 0.3 + vec2(uTime * 0.012, 4.0))) * 0.07;
-  float hexd = max(abs(vW.y), 0.866 * abs(vW.x) + 0.5 * abs(vW.y));
-  float away = smoothstep(4.3, 5.6, hexd);
-  // At night the veins are cooler and fainter (moonlight on water), and the deeper tone richer.
-  float aLight = light * mix(0.2, 0.15, uNight) * away * uFade;
-  float aDeep = deep * mix(1.0, 1.6, uNight) * uFade;
-  float a = aLight + aDeep;
-  vec3 lightCol = mix(vec3(0.94, 1.0, 0.98), vec3(0.62, 0.84, 0.96), uNight);
-  vec3 deepCol = mix(vec3(0.12, 0.5, 0.56), vec3(0.04, 0.2, 0.3), uNight);
-  vec3 col = (lightCol * aLight + deepCol * aDeep) / max(a, 0.0001);
-  gl_FragColor = vec4(col, a);
-}
-`
-
-export function createDrift({ parent, makeTexture, small, baseY, swayers = [], water }) {
+export function createDrift({ parent, makeTexture, small, baseY, swayers = [], onFlow }) {
   const group = new Group()
   group.position.y = baseY // heights below are measured up from the board's surface
   group.visible = false
   parent.add(group)
 
-  // --- Water: one flowing surface (see WATER_FRAG), kept still when motion is off.
-  const sea = new Group()
-  sea.position.y = water.y
-  sea.visible = false
-  parent.add(sea)
-  const waterMat = new ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uFade: { value: 0 }, uNight: { value: 0 } },
-    vertexShader: WATER_VERT,
-    fragmentShader: WATER_FRAG,
-    transparent: true,
-    depthWrite: false,
-    fog: false,
-  })
-  sea.add(new Mesh(new PlaneGeometry(water.w, water.d).rotateX(-Math.PI / 2), waterMat))
-
   const fade = { value: 0 }
-  const applySea = () => (waterMat.uniforms.uFade.value = fade.value)
   let dirty = false
   const disposables = []
 
@@ -692,13 +630,18 @@ export function createDrift({ parent, makeTexture, small, baseY, swayers = [], w
     return tw
   })
 
-  const flowTween = gsap.to(waterMat.uniforms.uTime, {
-    value: 3600,
+  // --- One slow clock for everything else that lives by itself: water, flags, smoke, clouds.
+  const flow = { time: 6 }
+  const flowTween = gsap.to(flow, {
+    time: 3606,
     duration: 3600,
     ease: 'none',
     repeat: -1,
     paused: true,
-    onUpdate: () => (dirty = true),
+    onUpdate: () => {
+      onFlow?.(flow.time)
+      dirty = true
+    },
   })
 
   let running = false
@@ -732,14 +675,12 @@ export function createDrift({ parent, makeTexture, small, baseY, swayers = [], w
     // Show the drift and let it fade in; `play` false keeps it still (e.g. content is open).
     show(play) {
       group.visible = true
-      sea.visible = true
       gsap.to(fade, {
         value: 1,
         duration: 2.2,
         ease: 'power1.inOut',
         overwrite: 'auto',
         onUpdate: () => {
-          applySea()
           dirty = true
         },
       })
@@ -749,18 +690,12 @@ export function createDrift({ parent, makeTexture, small, baseY, swayers = [], w
       setRunning(false)
       gsap.killTweensOf(fade)
       fade.value = 0
-      applySea()
       group.visible = false
-      sea.visible = false
-    },
-    setNight(v) {
-      waterMat.uniforms.uNight.value = v
-      dirty = true
     },
     // Dev-only: where things are right now.
     probe: () => ({
       clock: clock.time,
-      water: [+waterMat.uniforms.uTime.value.toFixed(2), +waterMat.uniforms.uFade.value.toFixed(2)],
+      flow: +flow.time.toFixed(2),
       fade: fade.value,
       leaves: info.map((l, i) => {
         leaves.getMatrixAt(i, tmpM)
@@ -772,8 +707,6 @@ export function createDrift({ parent, makeTexture, small, baseY, swayers = [], w
     scrub(time, t) {
       setRunning(false)
       fade.value = 1
-      sea.visible = true
-      applySea()
       clock.time = time
       updateLeaves()
       trails.forEach((tr) => {

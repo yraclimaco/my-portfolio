@@ -1,5 +1,7 @@
 // Roles, newest first. `incoming: true` shows an Incoming tag and the text stays in future tense.
-// `bullets`, `skills`, and `link` are optional.
+// `awards`, `bullets`, `skills`, and `link` are optional.
+// This list feeds both views of the Experience page. To put a new role on the island, also give it
+// a landmark in content/journey.js.
 // logo: width and height are the file's pixels; size is the display width, chosen so the marks look
 // about equal. mono marks are black line art, shown inverted at night.
 export const experience = [
@@ -59,6 +61,7 @@ export const experience = [
     dates: 'Aug 2026 – Present',
     current: true,
     summary: 'Led ParkSmart, winner of three DS3 Showcase awards, and guide student project teams.',
+    awards: ['Best Project', 'Best Presentation', 'Best Social'],
     bullets: [
       'Led ParkSmart from September to December 2026: defined the problem, scope, analytical objectives, and roadmap, and coordinated the team.',
       'Guided ParkSmart’s technical decisions across data integration, predictive analytics, geospatial visualization, and deployment.',

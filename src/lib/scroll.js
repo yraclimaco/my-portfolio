@@ -5,6 +5,7 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ScrollToPlugin } from 'gsap/ScrollToPlugin'
 import { useGSAP } from '@gsap/react'
+import { voyage } from './voyage'
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin, useGSAP)
 
@@ -20,12 +21,14 @@ export const panelScroller = (el) => el?.closest('[data-panel-scroll]') ?? null
 export function revealOnce(targets, scroller, { y = 14, duration = 0.5, stagger = 0.06, start = 'top 92%', delay = 0.12 } = {}) {
   const els = gsap.utils.toArray(targets)
   if (!els.length || !scroller) return () => {}
+  // While the camera is still on its way here, wait for the page to be in view.
+  const opensAt = performance.now() + voyage.remaining()
   ScrollTrigger.batch(els, {
     scroller,
     start,
     once: true,
     onEnter: (batch) =>
-      gsap.to(batch, { opacity: 1, y: 0, duration, stagger, ease: 'power2.out', delay, overwrite: true, clearProps: 'transform' }),
+      gsap.to(batch, { opacity: 1, y: 0, duration, stagger, ease: 'power2.out', delay: delay + Math.max(0, opensAt - performance.now()) / 1000, overwrite: true, clearProps: 'transform' }),
   })
   gsap.set(els, { opacity: 0, y })
   // Safety net on the wall clock (not GSAP's clock, which slows down on a struggling device):
@@ -36,7 +39,7 @@ export function revealOnce(targets, scroller, { y = 14, duration = 0.5, stagger 
       const r = el.getBoundingClientRect()
       if (Number(gsap.getProperty(el, 'opacity')) < 1 && r.top < box.bottom && r.bottom > box.top) gsap.set(el, { opacity: 1, y: 0, clearProps: 'transform' })
     })
-  }, 1600)
+  }, 1600 + voyage.remaining())
   return () => clearTimeout(timer)
 }
 
@@ -51,7 +54,7 @@ export function finishIfStalled(timeline, ms = 1600) {
 // Refresh then, and only for triggers inside this view.
 export function refreshWhenSettled(root) {
   const refresh = () => ScrollTrigger.refresh()
-  const timers = [setTimeout(refresh, 650)]
+  const timers = [setTimeout(refresh, 650 + voyage.remaining())]
   const imgs = [...root.querySelectorAll('img')].filter((img) => !img.complete)
   imgs.forEach((img) => img.addEventListener('load', refresh, { once: true }))
   document.fonts?.ready.then(refresh)
@@ -104,7 +107,7 @@ export function scrollToAnchor(id, { smooth = true } = {}) {
 // later in case images or fonts moved things, and correct if needed. Returns a cleanup.
 export function arriveAtAnchor(id) {
   if (!id) return () => {}
-  const first = setTimeout(() => scrollToAnchor(id), 420)
+  const first = setTimeout(() => scrollToAnchor(id), 420 + voyage.remaining())
   const again = setTimeout(() => {
     const target = document.getElementById(id)
     const area = target?.closest('[data-panel-scroll]')
@@ -112,7 +115,7 @@ export function arriveAtAnchor(id) {
     const off = target.getBoundingClientRect().top - area.getBoundingClientRect().top
     const atBottom = area.scrollTop >= area.scrollHeight - area.clientHeight - 2
     if (Math.abs(off - 16) > 24 && !atBottom) scrollToAnchor(id, { smooth: false })
-  }, 1200)
+  }, 1200 + voyage.remaining())
   return () => {
     clearTimeout(first)
     clearTimeout(again)
