@@ -133,7 +133,7 @@ export default function About() {
           {involvement.map((x) => (
             <li className="involve__item" key={x.id}>
               <h3 className="involve__title">
-                {x.logo && <img className="involve__logo" src={x.logo} width="32" height="32" alt="" />}
+                {x.logo && <img className="involve__logo" src={x.logo} width="40" height="40" alt="" />}
                 {x.title}
               </h3>
               {x.meta && <p className="involve__meta">{x.meta}</p>}

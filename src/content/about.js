@@ -43,6 +43,7 @@ export const involvement = [
   {
     id: 'bjj',
     title: 'UCSD BJJ Club',
+    logo: '/experience/bjj.webp',
     text: 'Continuing over a decade of Brazilian Jiu-Jitsu through training and the campus grappling community.',
     link: { label: 'More in Beyond Data', to: '/beyond-data#bjj' },
   },
