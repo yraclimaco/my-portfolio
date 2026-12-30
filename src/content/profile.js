@@ -2,8 +2,7 @@
 export const profile = {
   name: 'Yra Climaco',
   initials: 'YC',
-  focus: 'Product analytics & data science',
-  affiliations: 'Data Science @ UC San Diego · Incoming @ USAFacts & FamFluence',
+  focus: 'Product Analytics & Data Science',
   audienceLine: 'Gaming, streaming & entertainment',
   intro:
     'I like figuring out why people do what they do, and using data to understand it. I’m a third-year Data Science student at UC San Diego, minoring in Business Analytics. I’m particularly interested in how people discover, engage with, and find value in digital products, from the games they play to the content they consume. My goal is to turn those insights into better product experiences and smarter business decisions.',

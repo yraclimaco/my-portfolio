@@ -11,7 +11,7 @@ const project = (slug) => {
   return { label: p.title, to: `/projects/${p.slug}` }
 }
 const cce = { label: 'Data Science Intern, Center for Community Energy', to: '/experience#cce' }
-const i4ns = { label: 'National Security Innovation Intern, i4NS', to: '/experience#i4ns' }
+const i4ns = { label: 'Product & Strategy Intern, i4NS', to: '/experience#i4ns' }
 const lead = { label: 'Project Lead, DS3', to: '/experience#ds3' }
 
 // Which `stack` entries count as this skill.

@@ -149,7 +149,6 @@ export default function BoxFallback({ onOpened, reducedMotion }) {
                   {profile.name}
                 </h1>
                 <p className="game-box__subtitle">{profile.focus}</p>
-                <p className="game-box__affil">{profile.affiliations}</p>
               </div>
             </div>
           </div>

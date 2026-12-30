@@ -124,7 +124,7 @@ export const projects = [
       'Most trending videos fall off the chart within a day. TubeScope measures that cliff and flags the videos most likely to stay. Version 2.0 rebuilds it as a SQL-first analytics platform with a daily data pipeline and a Next.js site.',
     headline: { value: '83%', label: 'Of trending videos drop off within 24 hours', type: 'finding' },
     links: [
-      { label: 'Live site', url: 'https://tube-scope-six.vercel.app/', kind: 'live' },
+      { label: 'Live site', url: 'https://tube-scope-six.vercel.app/model', kind: 'live' },
       { label: 'GitHub', url: 'https://github.com/yraclimaco/TubeScope', kind: 'code' },
       { label: 'Original DS3 app', url: 'https://tubescopeds3.streamlit.app/', kind: 'live' },
     ],

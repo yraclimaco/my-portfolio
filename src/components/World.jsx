@@ -246,7 +246,6 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
               {profile.name}
             </h1>
             <p>{profile.focus}</p>
-            <p className="world-intro__affil">{profile.affiliations}</p>
           </header>
           <div className="world-intro__actions" ref={actionsRef}>
             <button type="button" className="btn btn--lamp" onClick={open}>

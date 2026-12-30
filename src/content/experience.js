@@ -37,7 +37,7 @@ export const experience = [
   {
     id: 'i4ns',
     logo: { src: '/experience/i4ns.webp', width: 250, height: 250, size: 88 },
-    role: 'National Security Innovation Intern',
+    role: 'Product & Strategy Intern',
     org: 'Innovating for National Security (i4NS)',
     place: 'San Diego, CA',
     dates: 'Sept – Dec 2026',
