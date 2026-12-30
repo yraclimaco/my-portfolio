@@ -11,6 +11,8 @@ const project = (slug) => {
   return { label: p.title, to: `/projects/${p.slug}` }
 }
 const cce = { label: 'Data Science Intern, Center for Community Energy', to: '/experience#cce' }
+const i4ns = { label: 'National Security Innovation Intern, i4NS', to: '/experience#i4ns' }
+const lead = { label: 'Project Lead, DS3', to: '/experience#ds3' }
 
 // Which `stack` entries count as this skill.
 const stackNames = {
@@ -24,6 +26,7 @@ const stackNames = {
   FastAPI: ['FastAPI'],
   React: ['React'],
   Vite: ['Vite'],
+  AWS: ['AWS Lambda', 'Amazon S3', 'AWS Amplify', 'API Gateway'],
 }
 
 // Verified outside a project stack.
@@ -40,6 +43,11 @@ const extra = {
   'Survival analysis': [project('tubescope')],
   Classification: [project('surfcast'), project('lol-snowball'), project('tubescope')],
   'Random forests': [project('surfcast'), project('lol-snowball'), project('tubescope')],
+  // Product work, from the role descriptions in content/experience.js.
+  'Product scoping': [lead],
+  Roadmapping: [lead],
+  'Stakeholder interviews': [i4ns],
+  'Requirements gathering': [i4ns],
 }
 
 export function usedIn(name) {
@@ -52,60 +60,55 @@ export const featured = [
   { name: 'SQL', mark: 'database' },
 ]
 
+// Grouped around the work I want to do. `items` are tools (tiles); `practices` are methods (words).
 export const groups = [
   {
-    id: 'libraries',
-    title: 'Libraries',
+    id: 'product',
+    title: 'Product and behavioral analytics',
+    items: [{ name: 'Qualtrics', mono: 'Qt' }],
+    practices: ['Behavioral analysis', 'A/B testing', 'Hypothesis testing', 'Permutation testing', 'Survival analysis'],
+  },
+  {
+    id: 'analytics',
+    title: 'Data analytics',
     items: [
       { name: 'pandas', icon: 'pandas' },
       { name: 'NumPy', icon: 'numpy' },
-      { name: 'scikit-learn', icon: 'scikitlearn' },
+      { name: 'Plotly', icon: 'plotly' },
       { name: 'Matplotlib', mono: 'Mpl' },
       { name: 'Seaborn', mono: 'Sns' },
-      { name: 'Plotly', icon: 'plotly' },
+      { name: 'Excel', mono: 'Xl' },
+      { name: 'Tableau', mono: 'Tb' },
     ],
+    practices: ['Statistical analysis', 'EDA', 'Data visualization'],
   },
   {
-    id: 'data-cloud',
-    title: 'Data and cloud',
+    id: 'ml',
+    title: 'Machine learning',
+    items: [{ name: 'scikit-learn', icon: 'scikitlearn' }],
+    practices: ['Classification', 'Regression', 'Random forests'],
+  },
+  {
+    id: 'engineering',
+    title: 'Data engineering',
     items: [
       { name: 'PostgreSQL', icon: 'postgresql' },
-      { name: 'GCP', detail: 'Cloud Run, GCS', icon: 'googlecloud' },
       { name: 'AWS', detail: 'S3, EC2, Lambda', mono: 'AWS' },
+      { name: 'GCP', detail: 'Cloud Run, GCS', icon: 'googlecloud' },
     ],
     practices: ['ETL pipelines', 'Data cleaning', 'Data validation'],
   },
   {
-    id: 'tools',
-    title: 'Tools',
+    id: 'building',
+    title: 'Product development',
     items: [
-      { name: 'Tableau', mono: 'Tb' },
-      { name: 'Excel', mono: 'Xl' },
-      { name: 'Qualtrics', mono: 'Qt' },
-      { name: 'FastAPI', icon: 'fastapi' },
       { name: 'React', icon: 'react' },
+      { name: 'FastAPI', icon: 'fastapi' },
       { name: 'Vite', icon: 'vite' },
       { name: 'Git', icon: 'git' },
       { name: 'Jupyter', icon: 'jupyter' },
       { name: 'VS Code', mono: 'VS' },
     ],
+    practices: ['Product scoping', 'Roadmapping', 'Stakeholder interviews', 'Requirements gathering'],
   },
 ]
-
-export const analytics = {
-  id: 'analytics',
-  title: 'Analytics',
-  items: [
-    'Statistical analysis',
-    'Hypothesis testing',
-    'A/B testing',
-    'Permutation testing',
-    'Behavioral analysis',
-    'EDA',
-    'Data visualization',
-    'Classification',
-    'Regression',
-    'Random forests',
-    'Survival analysis',
-  ],
-}

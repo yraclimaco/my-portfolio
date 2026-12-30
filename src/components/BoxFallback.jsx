@@ -16,6 +16,9 @@ export function BoxActions({ onOpen, actionsRef, className = '' }) {
       <Link className="btn btn--soft" to="/projects">
         View projects
       </Link>
+      <Link className="btn btn--soft" to="/experience">
+        Experience
+      </Link>
       <Link className="btn btn--soft" to="/contact">
         Contact
       </Link>
@@ -146,6 +149,7 @@ export default function BoxFallback({ onOpened, reducedMotion }) {
                   {profile.name}
                 </h1>
                 <p className="game-box__subtitle">{profile.focus}</p>
+                <p className="game-box__affil">{profile.affiliations}</p>
               </div>
             </div>
           </div>

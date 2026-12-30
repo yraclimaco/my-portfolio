@@ -161,7 +161,8 @@ export default function Contact() {
       </ul>
 
       <p className="contact-page__note">
-        I’m looking for product analytics, data analytics, and data science opportunities.
+        Interested in product analytics, consumer technology, and digital entertainment. Always happy to connect with people working at the
+        intersection of data and product.
         <span> Based in {profile.location}.</span>
       </p>
     </div>

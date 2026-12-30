@@ -6,71 +6,113 @@
 
 export const projects = [
   {
-    slug: 'project-odyssey',
-    thumb: { src: '/work/odyssey/thumb.webp', width: 960, height: 540 },
-    number: '06',
+    slug: 'parksmart',
+    thumb: { src: '/work/parksmart/thumb.webp', width: 960, height: 540 },
+    number: '01',
     featured: true,
-    tile: { label: 'Odyssey', sub: 'Planning map' },
-    title: 'Project Odyssey',
-    subtitle: 'A pre-mission planning map built on NOAA magnetic data',
-    dates: 'Sept 2026 – Present',
-    context: 'Internship project · Innovating for National Security (i4NS)',
-    kind: 'Geospatial analysis · Interactive prototype',
+    tile: { label: 'ParkSmart', sub: 'Parking decisions' },
+    title: 'ParkSmart',
+    subtitle: 'Helping UC San Diego students choose where to park before they arrive',
+    dates: 'Sept – Dec 2026',
+    context: '3 Showcase awards · Project Lead, Data Science Student Society',
+    awards: ['Best Project', 'Best Presentation', 'Best Social'],
+    kind: 'Product development · Predictive analytics · Geospatial app',
     summary:
-      'An interactive map that compares a direct path with an alternative through the planner’s waypoints and shows where NOAA has magnetic map data along each one.',
-    headline: { value: '+6.5 nmi', label: 'Extra distance for the example alternative path, which has NOAA data along its whole length', type: 'finding' },
+      'A campus parking recommender that filters lots by permit rules, estimates how full each one usually is from past surveys, and suggests a first choice and a backup on a map.',
+    headline: { value: '3 awards', label: 'Best Project, Best Presentation, and Best Social at the Fall 2026 DS3 Showcase', type: 'finding' },
     links: [
-      { label: 'Live app', url: 'https://project-odyssey-eight.vercel.app/', kind: 'live' },
-      { label: 'GitHub', url: 'https://github.com/yraclimaco/project-odyssey', kind: 'code' },
+      { label: 'Live demo', url: 'https://demo.d2ru7u75tkpr69.amplifyapp.com/', kind: 'live' },
+      { label: 'GitHub', url: 'https://github.com/yraclimaco/parksmart', kind: 'code' },
     ],
-    stack: ['TypeScript', 'React', 'Vite', 'Leaflet', 'NOAA EMAG2v3'],
+    stack: ['Python', 'Pandas', 'Scikit-learn', 'FastAPI', 'React', 'TypeScript', 'MapLibre', 'AWS Lambda', 'Amazon S3', 'API Gateway', 'AWS Amplify'],
     question:
-      'Where does NOAA have magnetic map data along each path, and what extra distance would the alternative add?',
+      'Given a destination, a permit, and an arrival time, which lot should a student try first, and where should they go if it is full?',
     contribution: {
       team: true,
+      note: 'My part, as Project Lead:',
       items: [
-        'Developed an interactive geospatial prototype using public NOAA magnetic data to visualize coverage and communicate analytical limitations.',
-        'Worked with a 5-person interdisciplinary research team to evaluate solution feasibility and turn technical research into actionable insights.',
-        'Shaped requirements from 50 stakeholder interviews about operational pain points.',
+        'Defined the problem, product scope, analytical objectives, and development roadmap.',
+        'Led and coordinated the team from the first scoping work to the showcase.',
+        'Guided technical decisions on data integration, predictive analytics, geospatial visualization, and deployment.',
+        'Turned technical findings into product decisions and the showcase presentation.',
+      ],
+      teamNote: 'The technical build was the team’s collective work, by Dylan, Vivaan, Hanrong, and Daira:',
+      teamItems: [
+        'A data pipeline joining UC San Diego parking surveys with the campus space inventory.',
+        'Permit eligibility rules, availability estimates, and a ranking that returns a first choice and a backup.',
+        'A React map application and a FastAPI service deployed on AWS.',
       ],
     },
     data: [
-      'NOAA’s EMAG2v3 magnetic anomaly grid in 2 arc-minute cells, bundled for three areas: Bristol Bay (31,500 cells), the Adriatic (56,700), and the Gulf of Mexico (128,250).',
-      'Each cell carries NOAA’s own value, source code, and error estimate. Two optional layers come live from NOAA: its magnetic anomaly image and its general submarine cable areas.',
+      'UC San Diego parking surveys (QPASS workbooks) and the campus parking space inventory, cleaned and matched by lot.',
+      'Permit rules from the team’s parking research, which cites UC San Diego Transportation Services pages.',
+      'Weather and published construction notices, shown beside results as context. They never change the ranking.',
     ],
     approach: [
-      { title: 'Trace both paths', text: 'Each leg is traced in steps of at most 100 m and cut at every cell edge, so every grid cell a path crosses is checked.' },
-      { title: 'Classify each cell', text: 'A cell is data present, incomplete or ambiguous, no value, or not checked. The size of the anomaly is never used.' },
-      { title: 'Compare the paths', text: 'Distance, extra distance, and length by data status sit side by side, and recalculate as soon as a pin moves.' },
-      { title: 'Check it', text: '93 offline checks, plus live checks against NOAA’s services. A one-page planning review can be saved.' },
+      { title: 'Filter by permit first', text: 'Only lots a permit clearly allows at that time are considered. A wrong lot can mean a ticket, so unclear cases are left out.' },
+      { title: 'Estimate availability', text: 'Historical averages were compared with linear, ridge, random forest, and gradient boosting models, scored only on requests the service would actually answer.' },
+      { title: 'Rank with a clear trade-off', text: 'Lots are ranked 65% on availability and 35% on walking time, with a first choice, a backup, and a short reason for each.' },
+      { title: 'Design for honest reading', text: 'Feedback from two parking experts shaped the interface: walk time up front, color always paired with a text label, and wording that says estimates come from past surveys.' },
     ],
     findings: {
-      finding: [
-        { stat: '66.8 vs 73.2 nmi', text: 'In the default Bristol Bay example, the direct path is 66.8 nautical miles and the alternative is 73.2, which is 6.5 more.' },
-        { stat: '19.4 nmi', text: 'Of the direct path crosses cells where NOAA confirms no sea-level value. The alternative has data along its whole length.' },
+      model: [
+        { stat: '18.1 pts', text: 'Average error on 24,492 validation readings the service supports (57% of validation readings). Historical averages had the lowest error of six candidates.' },
+        { stat: '21.0 pts', text: 'Average error on 11,665 supported readings from a later holdout period. The holdout had been inspected earlier, so it is not a fresh test.' },
       ],
-      model: [],
+      finding: [
+        { stat: '14.9% vs 2.2%', text: 'For nearly full lots in the holdout (at most 10% open), the estimate averaged 14.9% open when 2.2% actually was. This is the model’s biggest weakness.' },
+      ],
+      impact: 'Won Best Project, Best Presentation, and Best Social at the Fall 2026 DS3 Showcase. No usage or parking outcome data has been collected.',
     },
-    couldInform: ['How a planner weighs extra distance against better magnetic data coverage.'],
+    table: {
+      caption: 'Validation error on supported requests, in percentage points of spaces open (lower is better)',
+      columns: ['Model', 'All supported', 'Nearly full'],
+      rows: [
+        ['Historical averages', '18.05', '12.25'],
+        ['Ridge, engineered features', '18.22', '14.22'],
+        ['Linear', '18.98', '14.90'],
+        ['Ridge', '19.16', '15.28'],
+        ['Random forest', '21.06', '16.33'],
+        ['Gradient boosting', '21.67', '18.47'],
+      ],
+      highlightRow: 0,
+    },
+    couldInform: ['When a student should allow extra time or go straight to a backup lot.'],
     limitations: [
-      'It is for planning review, not navigation. It does not navigate a vehicle, estimate position accuracy, or recommend a path.',
-      'Data present does not mean a vehicle can navigate there. Whether the field is useful for navigation is not validated.',
-      'It covers three bundled areas, and no human usability test has been done yet.',
+      'Estimates come from past surveys. They are not live availability and do not guarantee a space.',
+      'No estimate is given for combinations of lot, time, weekday, and quarter that the surveys do not cover.',
+      'Surveys mostly cover the first weeks of each quarter, some quarters are missing, and Fall 2026 data is not yet in the model.',
+      'The hosted demo has routing turned off, so walk times are straight-line estimates.',
+      'Some permit and location mappings still need review, and the ranking weights have not been tuned with users.',
     ],
     figures: [
       {
-        src: '/work/odyssey/app.webp',
-        width: 800,
-        height: 499,
-        alt: 'The Project Odyssey planning map for Bristol Bay, Alaska. A sidebar compares a direct path and an alternative path by distance and data status, and the map shows both routes between a start and a destination.',
-        caption: 'The live app showing its default example. The example route is illustrative, not an approved mission route.',
+        src: '/work/parksmart/results.webp',
+        width: 1280,
+        height: 793,
+        alt: 'ParkSmart results for Geisel Library. A panel shows Lot P671 as the first choice, usually open, about 68 percent open in past surveys with a 14 minute walk, and Lot P414 as the backup. A satellite map of campus marks the lots.',
+        caption: 'A sample search: a first choice and a backup, each with its walk time and how full it usually is. Estimates, not live counts.',
+      },
+      {
+        src: '/work/parksmart/planner.webp',
+        width: 1280,
+        height: 800,
+        alt: 'ParkSmart planner with fields for destination, arrival date and time, and permit type, beside a satellite map of UC San Diego parking locations.',
+        caption: 'The planner: destination, arrival time, and permit, beside a map of campus parking.',
+      },
+      {
+        src: '/work/parksmart/landing.webp',
+        width: 1280,
+        height: 800,
+        alt: 'ParkSmart opening screen reading Find your UCSD parking spot before you leave home, above an illustrated parking lot and campus buildings.',
+        caption: 'The opening screen of the hosted demo.',
       },
     ],
   },
   {
     slug: 'tubescope',
     thumb: { src: '/work/tubescope/thumb.webp', width: 960, height: 540 },
-    number: '03',
+    number: '02',
     featured: true,
     tile: { label: 'TubeScope', sub: 'Trend prediction' },
     title: 'TubeScope',
@@ -162,160 +204,10 @@ export const projects = [
     ],
   },
   {
-    slug: 'nba-shot-model',
-    thumb: { src: '/work/nba/thumb.webp', width: 960, height: 540 },
-    number: '05',
-    featured: true,
-    tile: { label: 'Shot model', sub: 'Basketball analytics' },
-    title: 'NBA Shot Make Probability Model',
-    subtitle: 'Estimating how likely an NBA shot is to go in',
-    dates: 'Sept 2026',
-    context: 'Individual technical project',
-    kind: 'Probabilistic modeling · Ensemble · Model validation',
-    summary:
-      'A probabilistic model that estimates NBA shot make probability from player-tracking and shot-context features across 425K+ training shots.',
-    headline: { value: '0.6245', label: 'Cross-season validation log loss (my own development score)', type: 'model' },
-    metrics: [
-      { value: '425K+', label: 'training shots' },
-      { value: '0.6245', label: 'validation log loss' },
-      { value: '3-model', label: 'ensemble' },
-    ],
-    links: [],
-    stack: ['Python', 'Scikit-learn', 'LightGBM', 'CatBoost', 'Pandas/Polars', 'Feature Engineering', 'Model Validation'],
-    question: 'How well can player-tracking and shot-context data estimate the chance that a shot goes in, including in a season the model has never seen?',
-    contribution: {
-      note: 'My own modeling work:',
-      items: [
-        'Built and evaluated probabilistic models across 425K+ NBA training shots using player-tracking and shot-context features.',
-        'Designed cross-season validation to test generalization to an unseen season instead of relying on a random row split.',
-        'Compared multiple modeling approaches and combined HistGradientBoosting, LightGBM, and CatBoost into the final ensemble.',
-      ],
-    },
-    data: [
-      'Player-tracking and shot-context features: shot distance, shot type, defender proximity, shot clock, court location, shooter movement, and contest information.',
-      'The supplied dataset is not shared on this site.',
-    ],
-    approach: [
-      { title: 'Validate on a new season', text: 'Used season-based validation instead of a random split to better test generalization to a new season.' },
-      { title: 'Model shot difficulty', text: 'Engineered features describing the shot, the shooter’s movement, and how closely the shot was contested.' },
-      { title: 'Compare and ensemble', text: 'Started from a logistic regression baseline, then combined HistGradientBoosting, LightGBM, and CatBoost.' },
-    ],
-    findings: {
-      model: [
-        {
-          stat: '0.6245',
-          text: 'Improved cross-season validation log loss from 0.6414 with logistic regression to 0.6245 with the final three-model ensemble.',
-          note: 'This is my own development validation score, not an official Thunder evaluation.',
-        },
-      ],
-      finding: [
-        {
-          stat: 'Distance + shot type',
-          text: 'Shot distance and shot type were the strongest features in the LightGBM component. This reflects what the model relied on, not a causal relationship.',
-        },
-      ],
-    },
-    learned:
-      'During review, I found and corrected issues in my validation process, reinforcing the importance of fair model comparisons and leakage prevention.',
-    figures: [
-      {
-        src: '/work/nba/validation.webp',
-        width: 1000,
-        height: 640,
-        alt: 'Two cards comparing cross-season validation log loss, where lower is better: logistic regression baseline at 0.6414 and the three-model ensemble, the best result, at 0.6245, an improvement of 0.0169.',
-        caption: 'Validation performance comparison from my development analysis. Not an official Thunder evaluation.',
-      },
-    ],
-  },
-  {
-    slug: 'surfcast',
-    // Gallery card image (title card); the project's own screenshots and charts stay in the detail view.
-    thumb: { src: '/work/surfcast/thumb.webp', width: 960, height: 540 },
-    number: '01',
-    featured: true,
-    tile: { label: 'SurfCast', sub: 'Surf forecasting' },
-    title: 'SurfCast SD',
-    subtitle: 'Forecasting surf quality for three San Diego breaks',
-    dates: 'May – June 2026',
-    context: 'Team project',
-    kind: 'Classification · Data pipeline · Deployed app',
-    summary:
-      'A live forecasting system that predicts 7-tier surf-quality ratings for La Jolla Shores, Blacks Beach, and Pacific Beach Point from public buoy, tide, wind, and weather data.',
-    headline: { value: '0.541', label: 'Macro F1 across 7 imbalanced rating classes', type: 'model' },
-    links: [
-      { label: 'Live dashboard', url: 'https://surfcast-frontend-19545389323.us-west1.run.app/', kind: 'live' },
-      { label: 'GitHub', url: 'https://github.com/kanglee05/Surf-Cast-SD', kind: 'code' },
-    ],
-    stack: ['Python', 'Scikit-learn', 'FastAPI', 'GCP Cloud Run', 'GCS', 'Next.js'],
-    question:
-      'Can public ocean and weather data predict how good the surf will be at a specific break, reliably enough to power a forecast people can check each morning?',
-    contribution: {
-      team: true,
-      items: [
-        'Built a live ML forecasting system predicting 7-tier surf-quality ratings across three breaks from 303,000+ hourly ocean observations spanning three years.',
-        'Benchmarked and tuned five classifiers with RandomizedSearchCV, selecting a Random Forest on macro F1.',
-        'Automated live predictions with GCS and Cloud Run, and used time-series EDA to identify daily wind cycles as a key predictive signal.',
-      ],
-    },
-    data: [
-      'Training set of 303,375 hourly rows from 2022–2024, covering three breaks and two NDBC buoy stations.',
-      'Sources: NDBC buoys (wave height, period, direction), NOAA tide gauge, San Diego airport weather (NOAA ISD), and NWS / Open-Meteo for live forecasts.',
-      'Labels: historical Surfline ratings in seven ordered tiers, from Very Poor to Epic.',
-    ],
-    approach: [
-      { title: 'Engineer features', text: '13 surf-relevant features, including circular season encoding (sin/cos of day of year) and hours since sunrise to capture the morning offshore-wind window.' },
-      { title: 'Choose the right metric', text: 'FAIR made up 47% of labels, so raw accuracy rewarded predicting the majority class. Models were compared on macro F1, which weights all seven classes equally.' },
-      { title: 'Benchmark five models', text: 'Random Forest, gradient boosting variants, logistic regression, and naive Bayes, each tuned with RandomizedSearchCV (3-fold, 20 iterations).' },
-      { title: 'Ship it', text: 'The selected model is served by a FastAPI service on Cloud Run; a scheduled job writes a 7-day forecast to GCS that the Next.js dashboard reads.' },
-    ],
-    findings: {
-      model: [
-        { stat: '0.541', text: 'Macro F1 for the Random Forest, the only model that produced meaningful predictions across all seven classes.' },
-        { stat: '68.1%', text: 'Accuracy of gradient boosting, the highest of any model. Yet it never predicted Good or Epic, collapsing toward the majority class (macro F1 0.379).' },
-      ],
-      finding: [
-        { stat: 'APD', text: 'Average wave period ranked as the most important feature in both tree models (0.146 and 0.173 importance), ahead of dominant period. This suggests mixed-swell conditions matter more than the single peak swell.' },
-      ],
-      impact: 'Shipped as a public dashboard. No usage or outcome data has been collected, so real-world impact is not measured.',
-    },
-    table: {
-      caption: 'Model comparison on the held-out set (from the project README)',
-      columns: ['Model', 'Accuracy', 'Weighted F1', 'Macro F1'],
-      rows: [
-        ['Random Forest', '65.2%', '0.663', '0.541'],
-        ['Hist. Gradient Boosting', '55.1%', '0.573', '0.471'],
-        ['Gradient Boosting', '68.1%', '0.670', '0.379'],
-        ['Gaussian Naive Bayes', '47.2%', '0.474', '0.264'],
-        ['Logistic Regression', '34.7%', '0.387', '0.197'],
-      ],
-      highlightRow: 0,
-    },
-    couldInform: [
-      'Which conditions a surf-check product should surface first (period and wind, not just wave height).',
-      'Where better data would pay off most: more labels for rare classes and break-level wind measurements.',
-    ],
-    limitations: [
-      'Rare classes are extremely sparse (Epic has 24 examples in 303,375 rows), so the model over-predicts Fair.',
-      'Wind comes from San Diego airport, miles from the breaks and in a different microclimate.',
-      'Live forecasts use Open-Meteo wave period as a proxy for the buoy period the model was trained on, introducing a distribution shift.',
-      'Each hour is predicted independently; no lag features capture building or fading swells.',
-      'One combined model serves all three breaks, even though Blacks Beach behaves differently from the bay breaks.',
-    ],
-    figures: [
-      {
-        src: '/work/surfcast/dashboard.webp',
-        width: 1440,
-        height: 454,
-        alt: 'SurfCast SD dashboard for La Jolla Shores showing a Fair rating, a best surf window of 5 to 7 AM, water temperature, and an hourly forecast strip rated Fair from 5 AM to noon.',
-        caption: 'The live dashboard, showing model-predicted ratings for each hour. Captured October 2026.',
-      },
-    ],
-  },
-  {
     slug: 'lol-snowball',
     // Gallery card image (title card); the project's own screenshots and charts stay in the detail view.
     thumb: { src: '/work/lol/thumb.webp', width: 960, height: 540 },
-    number: '02',
+    number: '03',
     featured: true,
     tile: { label: 'Snowball', sub: 'Esports analytics' },
     title: 'How Punishing Is the Snowball?',
@@ -399,10 +291,222 @@ export const projects = [
     ],
   },
   {
+    slug: 'project-odyssey',
+    thumb: { src: '/work/odyssey/thumb.webp', width: 960, height: 540 },
+    number: '04',
+    featured: true,
+    tile: { label: 'Odyssey', sub: 'Planning map' },
+    title: 'Project Odyssey',
+    subtitle: 'A pre-mission planning map built on NOAA magnetic data',
+    dates: 'Sept – Dec 2026',
+    context: 'Internship project · Innovating for National Security (i4NS)',
+    kind: 'Geospatial analysis · Interactive prototype',
+    summary:
+      'An interactive map that compares a direct path with an alternative through the planner’s waypoints and shows where NOAA has magnetic map data along each one.',
+    headline: { value: '+6.5 nmi', label: 'Extra distance for the example alternative path, which has NOAA data along its whole length', type: 'finding' },
+    links: [
+      { label: 'Live app', url: 'https://project-odyssey-eight.vercel.app/', kind: 'live' },
+      { label: 'GitHub', url: 'https://github.com/yraclimaco/project-odyssey', kind: 'code' },
+    ],
+    stack: ['TypeScript', 'React', 'Vite', 'Leaflet', 'NOAA EMAG2v3'],
+    question:
+      'Where does NOAA have magnetic map data along each path, and what extra distance would the alternative add?',
+    contribution: {
+      team: true,
+      items: [
+        'Developed an interactive geospatial prototype using public NOAA magnetic data to visualize coverage and communicate analytical limitations.',
+        'Worked with a 5-person interdisciplinary research team to evaluate solution feasibility and turn technical research into actionable insights.',
+        'Shaped requirements from 50 stakeholder interviews about operational pain points.',
+      ],
+    },
+    data: [
+      'NOAA’s EMAG2v3 magnetic anomaly grid in 2 arc-minute cells, bundled for three areas: Bristol Bay (31,500 cells), the Adriatic (56,700), and the Gulf of Mexico (128,250).',
+      'Each cell carries NOAA’s own value, source code, and error estimate. Two optional layers come live from NOAA: its magnetic anomaly image and its general submarine cable areas.',
+    ],
+    approach: [
+      { title: 'Trace both paths', text: 'Each leg is traced in steps of at most 100 m and cut at every cell edge, so every grid cell a path crosses is checked.' },
+      { title: 'Classify each cell', text: 'A cell is data present, incomplete or ambiguous, no value, or not checked. The size of the anomaly is never used.' },
+      { title: 'Compare the paths', text: 'Distance, extra distance, and length by data status sit side by side, and recalculate as soon as a pin moves.' },
+      { title: 'Check it', text: '93 offline checks, plus live checks against NOAA’s services. A one-page planning review can be saved.' },
+    ],
+    findings: {
+      finding: [
+        { stat: '66.8 vs 73.2 nmi', text: 'In the default Bristol Bay example, the direct path is 66.8 nautical miles and the alternative is 73.2, which is 6.5 more.' },
+        { stat: '19.4 nmi', text: 'Of the direct path crosses cells where NOAA confirms no sea-level value. The alternative has data along its whole length.' },
+      ],
+      model: [],
+    },
+    couldInform: ['How a planner weighs extra distance against better magnetic data coverage.'],
+    limitations: [
+      'It is for planning review, not navigation. It does not navigate a vehicle, estimate position accuracy, or recommend a path.',
+      'Data present does not mean a vehicle can navigate there. Whether the field is useful for navigation is not validated.',
+      'It covers three bundled areas. No human usability test was done during the internship.',
+    ],
+    figures: [
+      {
+        src: '/work/odyssey/app.webp',
+        width: 800,
+        height: 499,
+        alt: 'The Project Odyssey planning map for Bristol Bay, Alaska. A sidebar compares a direct path and an alternative path by distance and data status, and the map shows both routes between a start and a destination.',
+        caption: 'The live app showing its default example. The example route is illustrative, not an approved mission route.',
+      },
+    ],
+  },
+  {
+    slug: 'nba-shot-model',
+    thumb: { src: '/work/nba/thumb.webp', width: 960, height: 540 },
+    number: '05',
+    featured: true,
+    tile: { label: 'Shot model', sub: 'Basketball analytics' },
+    title: 'NBA Shot Make Probability Model',
+    subtitle: 'Estimating how likely an NBA shot is to go in',
+    dates: 'Sept 2026',
+    context: 'Individual technical project',
+    kind: 'Probabilistic modeling · Ensemble · Model validation',
+    summary:
+      'A probabilistic model that estimates NBA shot make probability from player-tracking and shot-context features across 425K+ training shots.',
+    headline: { value: '0.6245', label: 'Cross-season validation log loss (my own development score)', type: 'model' },
+    metrics: [
+      { value: '425K+', label: 'training shots' },
+      { value: '0.6245', label: 'validation log loss' },
+      { value: '3-model', label: 'ensemble' },
+    ],
+    links: [],
+    stack: ['Python', 'Scikit-learn', 'LightGBM', 'CatBoost', 'Pandas/Polars', 'Feature Engineering', 'Model Validation'],
+    question: 'How well can player-tracking and shot-context data estimate the chance that a shot goes in, including in a season the model has never seen?',
+    contribution: {
+      note: 'My own modeling work:',
+      items: [
+        'Built and evaluated probabilistic models across 425K+ NBA training shots using player-tracking and shot-context features.',
+        'Designed cross-season validation to test generalization to an unseen season instead of relying on a random row split.',
+        'Compared multiple modeling approaches and combined HistGradientBoosting, LightGBM, and CatBoost into the final ensemble.',
+      ],
+    },
+    data: [
+      'Player-tracking and shot-context features: shot distance, shot type, defender proximity, shot clock, court location, shooter movement, and contest information.',
+      'The supplied dataset is not shared on this site.',
+    ],
+    approach: [
+      { title: 'Validate on a new season', text: 'Used season-based validation instead of a random split to better test generalization to a new season.' },
+      { title: 'Model shot difficulty', text: 'Engineered features describing the shot, the shooter’s movement, and how closely the shot was contested.' },
+      { title: 'Compare and ensemble', text: 'Started from a logistic regression baseline, then combined HistGradientBoosting, LightGBM, and CatBoost.' },
+    ],
+    findings: {
+      model: [
+        {
+          stat: '0.6245',
+          text: 'Improved cross-season validation log loss from 0.6414 with logistic regression to 0.6245 with the final three-model ensemble.',
+          note: 'This is my own development validation score, not an official Thunder evaluation.',
+        },
+      ],
+      finding: [
+        {
+          stat: 'Distance + shot type',
+          text: 'Shot distance and shot type were the strongest features in the LightGBM component. This reflects what the model relied on, not a causal relationship.',
+        },
+      ],
+    },
+    learned:
+      'During review, I found and corrected issues in my validation process, reinforcing the importance of fair model comparisons and leakage prevention.',
+    figures: [
+      {
+        src: '/work/nba/validation.webp',
+        width: 1000,
+        height: 640,
+        alt: 'Two cards comparing cross-season validation log loss, where lower is better: logistic regression baseline at 0.6414 and the three-model ensemble, the best result, at 0.6245, an improvement of 0.0169.',
+        caption: 'Validation performance comparison from my development analysis. Not an official Thunder evaluation.',
+      },
+    ],
+  },
+  {
+    slug: 'surfcast',
+    // Gallery card image (title card); the project's own screenshots and charts stay in the detail view.
+    thumb: { src: '/work/surfcast/thumb.webp', width: 960, height: 540 },
+    number: '06',
+    featured: true,
+    tile: { label: 'SurfCast', sub: 'Surf forecasting' },
+    title: 'SurfCast SD',
+    subtitle: 'Forecasting surf quality for three San Diego breaks',
+    dates: 'May – June 2026',
+    context: 'Team project',
+    kind: 'Classification · Data pipeline · Deployed app',
+    summary:
+      'A live forecasting system that predicts 7-tier surf-quality ratings for La Jolla Shores, Blacks Beach, and Pacific Beach Point from public buoy, tide, wind, and weather data.',
+    headline: { value: '0.541', label: 'Macro F1 across 7 imbalanced rating classes', type: 'model' },
+    links: [
+      { label: 'Live dashboard', url: 'https://surfcast-frontend-19545389323.us-west1.run.app/', kind: 'live' },
+      { label: 'GitHub', url: 'https://github.com/kanglee05/Surf-Cast-SD', kind: 'code' },
+    ],
+    stack: ['Python', 'Scikit-learn', 'FastAPI', 'GCP Cloud Run', 'GCS', 'Next.js'],
+    question:
+      'Can public ocean and weather data predict how good the surf will be at a specific break, reliably enough to power a forecast people can check each morning?',
+    contribution: {
+      team: true,
+      items: [
+        'Built a live ML forecasting system predicting 7-tier surf-quality ratings across three breaks from 303,000+ hourly ocean observations spanning three years.',
+        'Benchmarked and tuned five classifiers with RandomizedSearchCV, selecting a Random Forest on macro F1.',
+        'Automated live predictions with GCS and Cloud Run, and used time-series EDA to identify daily wind cycles as a key predictive signal.',
+      ],
+    },
+    data: [
+      'Training set of 303,375 hourly rows from 2022–2024, covering three breaks and two NDBC buoy stations.',
+      'Sources: NDBC buoys (wave height, period, direction), NOAA tide gauge, San Diego airport weather (NOAA ISD), and NWS / Open-Meteo for live forecasts.',
+      'Labels: historical Surfline ratings in seven ordered tiers, from Very Poor to Epic.',
+    ],
+    approach: [
+      { title: 'Engineer features', text: '13 surf-relevant features, including circular season encoding (sin/cos of day of year) and hours since sunrise to capture the morning offshore-wind window.' },
+      { title: 'Choose the right metric', text: 'FAIR made up 47% of labels, so raw accuracy rewarded predicting the majority class. Models were compared on macro F1, which weights all seven classes equally.' },
+      { title: 'Benchmark five models', text: 'Random Forest, gradient boosting variants, logistic regression, and naive Bayes, each tuned with RandomizedSearchCV (3-fold, 20 iterations).' },
+      { title: 'Ship it', text: 'The selected model is served by a FastAPI service on Cloud Run; a scheduled job writes a 7-day forecast to GCS that the Next.js dashboard reads.' },
+    ],
+    findings: {
+      model: [
+        { stat: '0.541', text: 'Macro F1 for the Random Forest, the only model that produced meaningful predictions across all seven classes.' },
+        { stat: '68.1%', text: 'Accuracy of gradient boosting, the highest of any model. Yet it never predicted Good or Epic, collapsing toward the majority class (macro F1 0.379).' },
+      ],
+      finding: [
+        { stat: 'APD', text: 'Average wave period ranked as the most important feature in both tree models (0.146 and 0.173 importance), ahead of dominant period. This suggests mixed-swell conditions matter more than the single peak swell.' },
+      ],
+      impact: 'Shipped as a public dashboard. No usage or outcome data has been collected, so real-world impact is not measured.',
+    },
+    table: {
+      caption: 'Model comparison on the held-out set (from the project README)',
+      columns: ['Model', 'Accuracy', 'Weighted F1', 'Macro F1'],
+      rows: [
+        ['Random Forest', '65.2%', '0.663', '0.541'],
+        ['Hist. Gradient Boosting', '55.1%', '0.573', '0.471'],
+        ['Gradient Boosting', '68.1%', '0.670', '0.379'],
+        ['Gaussian Naive Bayes', '47.2%', '0.474', '0.264'],
+        ['Logistic Regression', '34.7%', '0.387', '0.197'],
+      ],
+      highlightRow: 0,
+    },
+    couldInform: [
+      'Which conditions a surf-check product should surface first (period and wind, not just wave height).',
+      'Where better data would pay off most: more labels for rare classes and break-level wind measurements.',
+    ],
+    limitations: [
+      'Rare classes are extremely sparse (Epic has 24 examples in 303,375 rows), so the model over-predicts Fair.',
+      'Wind comes from San Diego airport, miles from the breaks and in a different microclimate.',
+      'Live forecasts use Open-Meteo wave period as a proxy for the buoy period the model was trained on, introducing a distribution shift.',
+      'Each hour is predicted independently; no lag features capture building or fading swells.',
+      'One combined model serves all three breaks, even though Blacks Beach behaves differently from the bay breaks.',
+    ],
+    figures: [
+      {
+        src: '/work/surfcast/dashboard.webp',
+        width: 1440,
+        height: 454,
+        alt: 'SurfCast SD dashboard for La Jolla Shores showing a Fair rating, a best surf window of 5 to 7 AM, water temperature, and an hourly forecast strip rated Fair from 5 AM to noon.',
+        caption: 'The live dashboard, showing model-predicted ratings for each hour. Captured October 2026.',
+      },
+    ],
+  },
+  {
     slug: 'adcc',
     // Gallery card image (title card); the project's own screenshots and charts stay in the detail view.
     thumb: { src: '/work/adcc/thumb.webp', width: 718, height: 404 },
-    number: '04',
+    number: '07',
     featured: false,
     tile: { label: 'ADCC', sub: 'Grappling analysis' },
     title: 'ADCC Grappling Analysis',

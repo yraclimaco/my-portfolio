@@ -167,6 +167,10 @@
   color: var(--sage-ink);
 }
 
+.pdetail__awards {
+  margin-top: 0.9rem;
+}
+
 .pdetail__links {
   display: flex;
   flex-wrap: wrap;

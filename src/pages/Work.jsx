@@ -53,7 +53,7 @@ function Gallery({ notFound }) {
         <h1 id="panel-title" className="section__title" tabIndex={-1}>
           Projects
         </h1>
-        <p className="section__lead">Six projects in magnetic data planning, NBA shot modeling, surf forecasting, esports, YouTube trends, and grappling. Choose one for the full story.</p>
+        <p className="section__lead">Seven projects in campus parking, YouTube trends, esports, magnetic data planning, NBA shot modeling, surf forecasting, and grappling. Choose one for the full story.</p>
         {notFound && <p className="section__notice">I couldn’t find that project, so here are all of them instead.</p>}
       </header>
       <ul className="pgrid" aria-label="Projects">
@@ -180,6 +180,13 @@ function ProjectDetail({ p, onBack }) {
           {p.title}
         </h1>
         <p className="pdetail__sub">{p.subtitle}</p>
+        {p.awards && (
+          <ul className="chips pdetail__awards" aria-label="Awards">
+            {p.awards.map((a) => (
+              <li key={a}>🏆 {a}</li>
+            ))}
+          </ul>
+        )}
         <div className="pdetail__links">
           {p.links.map((l, i) => (
             <ExternalLink key={l.url} href={l.url} className={`btn ${i === 0 ? 'btn--primary' : 'btn--soft'}`}>
@@ -223,6 +230,13 @@ function ProjectDetail({ p, onBack }) {
           <h2 tabIndex={-1}>My contribution</h2>
           <p className="pblock__note">{p.contribution.note ?? (p.contribution.team ? 'A team project. My part:' : 'A solo project. I did all of the work below.')}</p>
           <Bullets items={p.contribution.items} />
+          {p.contribution.teamItems && (
+            <>
+              <h3>What the team built</h3>
+              <p className="pblock__note">{p.contribution.teamNote}</p>
+              <Bullets items={p.contribution.teamItems} />
+            </>
+          )}
         </section>
 
         <section id="pd-approach" className="pblock">

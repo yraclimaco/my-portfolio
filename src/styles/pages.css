@@ -175,10 +175,6 @@ button.skill__btn[aria-expanded='true'] {
   margin-top: 0.75rem;
 }
 
-.sgroup--methods .skill-words {
-  margin-top: 0;
-}
-
 .skill-word {
   display: inline-flex;
   align-items: center;

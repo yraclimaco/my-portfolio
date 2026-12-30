@@ -246,6 +246,7 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
               {profile.name}
             </h1>
             <p>{profile.focus}</p>
+            <p className="world-intro__affil">{profile.affiliations}</p>
           </header>
           <div className="world-intro__actions" ref={actionsRef}>
             <button type="button" className="btn btn--lamp" onClick={open}>
@@ -253,6 +254,7 @@ export default function World({ intro, homeDelay = 0, onOpened, robber, panelOpe
             </button>
             <p className="world-intro__links">
               <Link to="/projects">View projects</Link>
+              <Link to="/experience">Experience</Link>
               <Link to="/contact">Contact</Link>
               <a href={profile.resume} target="_blank" rel="noopener">
                 Résumé <Glyph name="external" size={14} />

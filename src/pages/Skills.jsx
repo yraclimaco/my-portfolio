@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { siFastapi, siGit, siGithub, siGooglecloud, siJupyter, siNumpy, siPandas, siPlotly, siPostgresql, siPython, siReact, siScikitlearn, siVite } from 'simple-icons'
 import { Glyph } from '../components/ui'
-import { analytics, featured, groups, usedIn } from '../content/skills'
+import { featured, groups, usedIn } from '../content/skills'
 import { profile } from '../content/profile'
 import { MOTION_OK, gsap, panelScroller, refreshWhenSettled, revealOnce, useGSAP } from '../lib/scroll'
 import { usePageMeta } from '../lib/usePageMeta'
@@ -133,38 +133,6 @@ function Group({ group, featuredTiles = false }) {
   )
 }
 
-function Methods() {
-  const [open, setOpen] = useState(null)
-  const baseId = useId()
-  const panelId = `${baseId}-used`
-  const items = analytics.items.map((name) => ({ name, links: usedIn(name) }))
-  const current = items.find((x) => x.name === open)
-  return (
-    <section className="sgroup sgroup--methods" aria-labelledby={`${baseId}-h`}>
-      <h2 className="sgroup__h" id={`${baseId}-h`}>
-        {analytics.title}
-      </h2>
-      <p className="sgroup__lead">Methods I reach for when a question needs evidence.</p>
-      <ul className="skill-words">
-        {items.map((m) => (
-          <li key={m.name}>
-            {m.links.length ? (
-              <button type="button" className="skill-word" aria-expanded={open === m.name} aria-controls={panelId} onClick={() => setOpen((o) => (o === m.name ? null : m.name))}>
-                {m.name}
-              </button>
-            ) : (
-              <span className="skill-word is-static">{m.name}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <div className="sgroup__used" id={panelId} aria-live="polite">
-        {current && <UsedIn name={current.name} links={current.links} />}
-      </div>
-    </section>
-  )
-}
-
 export default function Skills() {
   usePageMeta('Skills', 'Skills of Yra Climaco: Python, SQL, analytics methods, libraries, data and cloud tools.')
   const root = useRef(null)
@@ -191,11 +159,10 @@ export default function Skills() {
         <h1 id="panel-title" className="section__title" tabIndex={-1}>
           Skills
         </h1>
-        <p className="section__lead">The languages, methods, and tools behind my projects. Choose a skill to see where I used it.</p>
+        <p className="section__lead">The languages, methods, and tools behind my work. Choose a skill to see where I used it.</p>
       </header>
 
       <Group group={{ id: 'languages', title: 'Languages', items: featured }} featuredTiles />
-      <Methods />
       <div className="skills-columns">
         {groups.map((g) => (
           <Group key={g.id} group={g} />

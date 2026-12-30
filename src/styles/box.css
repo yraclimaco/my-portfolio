@@ -114,6 +114,13 @@
   line-height: 1.3;
 }
 
+.game-box__affil {
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: #fbf0d2;
+}
+
 .game-box__audience {
   padding-top: 0.6rem;
   border-top: 2px dashed rgb(253 248 238 / 0.3);

@@ -73,7 +73,7 @@ export default function Experience() {
         <h1 id="panel-title" className="section__title" tabIndex={-1}>
           Experience
         </h1>
-        <p className="section__lead">Research, mentoring, and data engineering, most recent first.</p>
+        <p className="section__lead">Experience across data analytics, product development, and research.</p>
       </header>
 
       <div className="timeline">
@@ -85,6 +85,17 @@ export default function Experience() {
             <li className={`role${job.current || job.incoming ? ' is-current' : ''}`} key={job.id} id={job.id}>
               <span className="role__dot" aria-hidden="true" />
               <div className="role__body">
+                {job.logo && (
+                  <img
+                    className={`role__logo${job.logo.mono ? ' role__logo--mono' : ''}`}
+                    src={job.logo.src}
+                    width={job.logo.width}
+                    height={job.logo.height}
+                    style={{ '--logo-size': `${job.logo.size}px` }}
+                    alt=""
+                    decoding="async"
+                  />
+                )}
                 <p className="role__when">
                   {job.dates && <span>{job.dates}</span>}
                   {job.current && <span className="tag">Current</span>}
@@ -97,16 +108,25 @@ export default function Experience() {
                   {job.place}
                 </p>
                 <p className="role__summary">{job.summary}</p>
-                <ul className="bullets">
-                  {job.bullets.map((b) => (
-                    <li key={b}>{b}</li>
-                  ))}
-                </ul>
-                <ul className="chips" aria-label="Skills used">
-                  {job.skills.map((s) => (
-                    <li key={s}>{s}</li>
-                  ))}
-                </ul>
+                {job.bullets && (
+                  <ul className="bullets">
+                    {job.bullets.map((b) => (
+                      <li key={b}>{b}</li>
+                    ))}
+                  </ul>
+                )}
+                {job.skills && (
+                  <ul className="chips" aria-label="Skills used">
+                    {job.skills.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                )}
+                {job.link && (
+                  <p className="role__link">
+                    <Link to={job.link.to}>{job.link.label}</Link>
+                  </p>
+                )}
               </div>
             </li>
           ))}

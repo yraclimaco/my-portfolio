@@ -440,7 +440,39 @@
 }
 
 .role__body {
+  display: flow-root;
   min-width: 0;
+}
+
+/* Organization emblems: floated, so text can never run underneath them. */
+.role__logo {
+  float: right;
+  width: var(--logo-size);
+  height: auto;
+  margin: 0.25rem 0.25rem 0.75rem 1.5rem;
+  filter: drop-shadow(0 6px 10px rgb(30 25 15 / 0.22));
+  transition: translate 240ms var(--ease), filter 240ms var(--ease);
+}
+
+[data-theme='dark'] .role__logo {
+  filter: drop-shadow(0 0 10px rgb(255 240 210 / 0.16)) drop-shadow(0 6px 10px rgb(0 0 0 / 0.5));
+}
+
+[data-theme='dark'] .role__logo--mono {
+  filter: invert(0.92) drop-shadow(0 0 10px rgb(0 0 0 / 0.35));
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .role:hover .role__logo {
+    translate: 0 -4px;
+  }
+}
+
+@media (max-width: 640px) {
+  .role__logo {
+    width: calc(var(--logo-size) * 0.64);
+    margin: 0 0 0.5rem 0.75rem;
+  }
 }
 
 .role__when {
@@ -598,64 +630,72 @@
   font-weight: 600;
 }
 
-/* ---------- About: three highlights ---------- */
+/* ---------- About: interests, as three game tiles ---------- */
 
-.highlights {
+.interests {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-  gap: 1rem;
-  margin-top: clamp(2.25rem, 5vw, 3rem);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
 }
 
-.hl {
+/* Three across or stacked, never two and one. */
+@media (max-width: 699px) {
+  .interests {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.interest {
+  --accent: var(--sage-dark);
   min-width: 0;
-  padding: 1.15rem 1.3rem 1.25rem;
+  padding: 1.35rem 1.25rem 1.4rem;
+  text-align: center;
   background: var(--cream);
+  border: 1px solid var(--line);
   border-radius: var(--r-md);
-  border-top: 3px solid var(--sage-dark);
+  /* The thick lower edge reads as the side of a wooden game piece. */
+  box-shadow: 0 6px 0 var(--accent), 0 14px 22px rgb(30 25 15 / 0.1);
 }
 
-.hl:nth-child(2) {
-  border-top-color: var(--coast-deep);
+.interest--consumer {
+  --accent: var(--terracotta);
 }
 
-.hl:nth-child(3) {
-  border-top-color: var(--terracotta);
+.interest--entertainment {
+  --accent: var(--butter);
 }
 
-/* The hidden final value and the counting digits share one grid cell, so the width is reserved
-   from the start and nothing moves while it counts. */
-.hl__value {
+.interest__hex {
   display: grid;
-  font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.4rem);
+  width: 58px;
+  height: 64px;
+  margin: 0 auto 0.85rem;
+  place-items: center;
+  color: #3b3129;
+  background: var(--accent);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+.interest__title {
+  font-size: 1.12rem;
   font-weight: 650;
-  line-height: 1.1;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
 }
 
-.hl__ghost,
-.hl__num {
-  grid-area: 1 / 1;
-  overflow-wrap: anywhere;
-}
-
-.hl__ghost {
-  visibility: hidden;
-}
-
-.hl__label {
-  margin-top: 0.4rem;
+.interest__text {
+  margin-top: 0.35rem;
   font-size: 0.95rem;
   line-height: 1.45;
   color: var(--muted);
 }
 
-.hl__label a {
-  color: var(--sage-ink);
+.role__link {
+  margin-top: 0.75rem;
   font-weight: 600;
-  text-decoration-color: rgb(79 110 81 / 0.35);
-  text-underline-offset: 3px;
+}
+
+.role__link a {
+  color: var(--sage-ink);
 }
 
 /* ---------- About: campus involvement ---------- */
@@ -676,7 +716,18 @@
   border-left-color: var(--sage);
 }
 
+.involve__logo {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
 .involve__title {
+  display: flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 0.6rem;
   font-size: 1.12rem;
   font-weight: 650;
   line-height: 1.3;
